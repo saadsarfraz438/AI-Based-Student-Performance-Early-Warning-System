@@ -3,6 +3,12 @@
 An end-to-end machine learning web application that predicts a student's examination score, classifies academic risk, identifies major improvement factors, and maintains student prediction history.
 
 
+ [![Typing SVG](https://readme-typing-svg.demolab.com/?lines=Click+on+LinkButton+👇;To+Get+Predictions👇)](https://git.io/typing-svg)
+ 
+ [![AI-Based Student Performance Prediction and Early Warning System](https://img.shields.io/badge/View%20POINT_OF_SALE-Click%20HERE-0A66C2?style=for-the-badge&logo=github&logoColor=white)](https://student-performance-prediction-vfe8.onrender.com/)
+
+ ---
+
 ## Overview
 
 Students are often identified only after their academic performance has declined. This project provides an early-screening dashboard for teachers to:
