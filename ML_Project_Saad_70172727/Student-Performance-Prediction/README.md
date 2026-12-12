@@ -2,11 +2,7 @@
 
 An end-to-end machine learning web application that predicts a student's examination score, classifies academic risk, identifies major improvement factors, and maintains student prediction history.
 
-**Submitted to:** Miss Nadia Mushtaq  
-**Submitted by:** Saad Sarfraz  
-**SAP ID:** 70172727  
-**Department:** Software Engineering  
-**University:** The University of Lahore
+
 
 ## Overview
 
