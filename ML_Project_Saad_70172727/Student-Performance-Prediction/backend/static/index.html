@@ -16,6 +16,7 @@
       --bg: #f8fafc;
       --surface: #ffffff;
       --surface-muted: #f1f5f9;
+      --surface-subtle: #fcfdff;
       --border: #e2e8f0;
       --border-strong: #cbd5e1;
       --text: #0f172a;
@@ -24,6 +25,7 @@
       --primary: #4f46e5;
       --primary-hover: #4338ca;
       --primary-soft: #eef2ff;
+      --primary-border: #c7d2fe;
       --high: #dc2626;
       --high-bg: #fef2f2;
       --high-border: #fecaca;
@@ -33,15 +35,46 @@
       --low: #16a34a;
       --low-bg: #f0fdf4;
       --low-border: #bbf7d0;
+      --info-bg: #eff6ff;
+      --info-border: #bfdbfe;
+      --info-text: #1e40af;
       --radius: 14px;
       --radius-sm: 10px;
       --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
-      --shadow-md: 0 4px 16px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 6px 20px rgba(15, 23, 42, 0.07);
     }
 
-    * {
-      box-sizing: border-box;
+    [data-theme="dark"] {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-muted: #1e293b;
+      --surface-subtle: #0f172a;
+      --border: #1f2937;
+      --border-strong: #334155;
+      --text: #f1f5f9;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --primary: #6366f1;
+      --primary-hover: #818cf8;
+      --primary-soft: rgba(99, 102, 241, 0.16);
+      --primary-border: rgba(99, 102, 241, 0.35);
+      --high: #f87171;
+      --high-bg: rgba(239, 68, 68, 0.14);
+      --high-border: rgba(239, 68, 68, 0.32);
+      --medium: #fbbf24;
+      --medium-bg: rgba(245, 158, 11, 0.14);
+      --medium-border: rgba(245, 158, 11, 0.32);
+      --low: #4ade80;
+      --low-bg: rgba(34, 197, 94, 0.14);
+      --low-border: rgba(34, 197, 94, 0.32);
+      --info-bg: rgba(59, 130, 246, 0.12);
+      --info-border: rgba(59, 130, 246, 0.3);
+      --info-text: #93c5fd;
+      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
+      --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.45);
     }
+
+    * { box-sizing: border-box; }
 
     body {
       margin: 0;
@@ -50,26 +83,26 @@
       color: var(--text);
       line-height: 1.5;
       -webkit-font-smoothing: antialiased;
+      transition: background 0.2s ease, color 0.2s ease;
     }
 
-    /* Top Header */
     .topbar {
       position: sticky;
       top: 0;
       z-index: 30;
-      background: rgba(255, 255, 255, 0.92);
-      backdrop-filter: blur(10px);
+      background: color-mix(in srgb, var(--surface) 90%, transparent);
+      backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border);
     }
 
     .topbar-inner {
-      max-width: 1200px;
+      max-width: 1260px;
       margin: 0 auto;
-      padding: 14px 20px;
+      padding: 13px 20px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
+      gap: 14px;
       flex-wrap: wrap;
     }
 
@@ -80,16 +113,16 @@
     }
 
     .brand-icon {
-      width: 40px;
-      height: 40px;
+      width: 42px;
+      height: 42px;
       border-radius: 12px;
       background: linear-gradient(135deg, #4f46e5, #2563eb);
       color: #fff;
       display: grid;
       place-items: center;
       font-weight: 800;
-      font-size: 16px;
-      box-shadow: 0 4px 10px rgba(79, 70, 229, 0.25);
+      font-size: 15px;
+      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3);
       flex-shrink: 0;
     }
 
@@ -98,7 +131,6 @@
       font-size: 17px;
       font-weight: 700;
       letter-spacing: -0.015em;
-      color: var(--text);
     }
 
     .brand p {
@@ -107,7 +139,7 @@
       color: var(--text-muted);
     }
 
-    .header-meta {
+    .header-actions {
       display: flex;
       align-items: center;
       gap: 8px;
@@ -130,7 +162,13 @@
     .pill.model {
       background: var(--primary-soft);
       color: var(--primary);
-      border-color: #c7d2fe;
+      border-color: var(--primary-border);
+    }
+
+    .pill.ok {
+      background: var(--low-bg);
+      color: var(--low);
+      border-color: var(--low-border);
     }
 
     .dot {
@@ -140,30 +178,27 @@
       background: currentColor;
     }
 
-    /* Main Container */
     .container {
-      max-width: 1200px;
+      max-width: 1260px;
       margin: 0 auto;
-      padding: 20px 20px 48px;
+      padding: 20px 20px 52px;
     }
 
-    /* Disclaimer Banner */
     .disclaimer {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      background: #eff6ff;
-      border: 1px solid #bfdbfe;
-      color: #1e40af;
-      padding: 10px 14px;
+      background: var(--info-bg);
+      border: 1px solid var(--info-border);
+      color: var(--info-text);
+      padding: 10px 15px;
       border-radius: var(--radius-sm);
-      font-size: 13px;
+      font-size: 12.8px;
       margin-bottom: 18px;
       flex-wrap: wrap;
     }
 
-    /* Navigation Tabs */
     .tabs {
       display: inline-flex;
       background: var(--surface);
@@ -183,7 +218,7 @@
       font-family: inherit;
       font-size: 13.5px;
       font-weight: 600;
-      padding: 8px 16px;
+      padding: 8px 15px;
       border-radius: 8px;
       cursor: pointer;
       display: inline-flex;
@@ -200,14 +235,14 @@
     .tab-btn.active {
       background: var(--primary);
       color: #fff;
-      box-shadow: 0 2px 6px rgba(79, 70, 229, 0.28);
+      box-shadow: 0 2px 8px rgba(79, 70, 229, 0.3);
     }
 
     .tab-count {
       font-size: 11px;
       padding: 1px 7px;
       border-radius: 999px;
-      background: rgba(15, 23, 42, 0.08);
+      background: rgba(100, 116, 139, 0.18);
     }
 
     .tab-btn.active .tab-count {
@@ -215,7 +250,6 @@
       color: #fff;
     }
 
-    /* Alerts */
     .alert {
       padding: 12px 16px;
       border-radius: var(--radius-sm);
@@ -230,13 +264,13 @@
 
     .alert-error {
       background: var(--high-bg);
-      color: #991b1b;
+      color: var(--high);
       border: 1px solid var(--high-border);
     }
 
     .alert-success {
       background: var(--low-bg);
-      color: #166534;
+      color: var(--low);
       border: 1px solid var(--low-border);
     }
 
@@ -245,17 +279,12 @@
       border: 0;
       color: inherit;
       cursor: pointer;
-      font-size: 16px;
+      font-size: 18px;
       line-height: 1;
       padding: 2px 6px;
-      opacity: 0.7;
+      opacity: 0.75;
     }
 
-    .alert-close:hover {
-      opacity: 1;
-    }
-
-    /* KPI Grid */
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -286,7 +315,7 @@
     .kpi-value {
       font-size: 28px;
       font-weight: 800;
-      letter-spacing: -0.02em;
+      letter-spacing: -0.025em;
       line-height: 1.1;
     }
 
@@ -299,12 +328,18 @@
     .kpi-medium .kpi-value { color: var(--medium); }
     .kpi-low .kpi-value { color: var(--low); }
 
-    /* Cards & Layout */
+    .grid-3 {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr 1.15fr;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
     .grid-2 {
       display: grid;
-      grid-template-columns: 1.35fr 1fr;
+      grid-template-columns: 1fr 1fr;
       gap: 18px;
-      margin-bottom: 20px;
+      margin-bottom: 18px;
     }
 
     .card {
@@ -329,7 +364,6 @@
       margin: 0;
       font-size: 16px;
       font-weight: 700;
-      color: var(--text);
       letter-spacing: -0.01em;
     }
 
@@ -339,7 +373,6 @@
       color: var(--text-muted);
     }
 
-    /* Risk Badges */
     .badge {
       display: inline-flex;
       align-items: center;
@@ -352,31 +385,11 @@
       border: 1px solid transparent;
     }
 
-    .badge-High {
-      background: var(--high-bg);
-      color: var(--high);
-      border-color: var(--high-border);
-    }
+    .badge-High { background: var(--high-bg); color: var(--high); border-color: var(--high-border); }
+    .badge-Medium { background: var(--medium-bg); color: var(--medium); border-color: var(--medium-border); }
+    .badge-Low { background: var(--low-bg); color: var(--low); border-color: var(--low-border); }
+    .badge-None { background: var(--surface-muted); color: var(--text-muted); border-color: var(--border); }
 
-    .badge-Medium {
-      background: var(--medium-bg);
-      color: #b45309;
-      border-color: var(--medium-border);
-    }
-
-    .badge-Low {
-      background: var(--low-bg);
-      color: #15803d;
-      border-color: var(--low-border);
-    }
-
-    .badge-None {
-      background: var(--surface-muted);
-      color: var(--text-muted);
-      border-color: var(--border);
-    }
-
-    /* Tables */
     .table-wrap {
       width: 100%;
       overflow-x: auto;
@@ -391,29 +404,41 @@
     th {
       text-align: left;
       padding: 10px 12px;
-      font-size: 12px;
-      font-weight: 600;
+      font-size: 11.5px;
+      font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.04em;
       color: var(--text-muted);
       border-bottom: 1px solid var(--border);
-      background: #f8fafc;
+      background: var(--surface-muted);
+      white-space: nowrap;
+    }
+
+    th.sortable {
+      cursor: pointer;
+      user-select: none;
+    }
+
+    th.sortable:hover {
+      color: var(--text);
     }
 
     td {
-      padding: 12px;
+      padding: 11px 12px;
       border-bottom: 1px solid var(--border);
-      color: var(--text);
       vertical-align: middle;
     }
 
     tbody tr {
       transition: background 0.12s ease;
+    }
+
+    tbody tr.clickable {
       cursor: pointer;
     }
 
     tbody tr:hover {
-      background: #f8fafc;
+      background: var(--surface-muted);
     }
 
     tbody tr.selected-row {
@@ -440,7 +465,6 @@
       border-radius: 999px;
     }
 
-    /* Forms & Inputs */
     label.field {
       display: flex;
       flex-direction: column;
@@ -465,28 +489,43 @@
 
     input, select {
       width: 100%;
-      padding: 9px 11px;
+      padding: 8px 11px;
       border: 1px solid var(--border-strong);
       border-radius: 8px;
       font-family: inherit;
       font-size: 13.5px;
       color: var(--text);
-      background: #fff;
+      background: var(--surface);
       transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    input[type="range"] {
+      padding: 0;
+      border: 0;
+      background: transparent;
+      accent-color: var(--primary);
+      cursor: pointer;
+      height: 6px;
     }
 
     input:focus, select:focus {
       outline: none;
       border-color: var(--primary);
-      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.16);
+    }
+
+    .num-combo {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
     }
 
     .btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
-      padding: 9px 16px;
+      gap: 6px;
+      padding: 9px 15px;
       border-radius: 9px;
       font-family: inherit;
       font-size: 13.5px;
@@ -498,7 +537,7 @@
     }
 
     .btn:disabled {
-      opacity: 0.6;
+      opacity: 0.58;
       cursor: not-allowed;
     }
 
@@ -513,7 +552,7 @@
     }
 
     .btn-secondary {
-      background: #fff;
+      background: var(--surface);
       color: var(--text-secondary);
       border-color: var(--border-strong);
     }
@@ -523,37 +562,43 @@
       color: var(--text);
     }
 
+    .btn-danger {
+      background: var(--high-bg);
+      color: var(--high);
+      border-color: var(--high-border);
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      filter: brightness(0.96);
+    }
+
     .btn-sm {
-      padding: 6px 11px;
-      font-size: 12.5px;
+      padding: 5px 10px;
+      font-size: 12px;
       border-radius: 7px;
     }
 
-    /* Feature Groups */
     .feature-section {
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 16px;
       margin-bottom: 14px;
-      background: #fcfdff;
+      background: var(--surface-subtle);
     }
 
     .feature-section-title {
       margin: 0 0 12px;
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.05em;
       color: var(--primary);
-      display: flex;
-      align-items: center;
-      gap: 8px;
     }
 
     .form-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
-      gap: 12px;
+      grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+      gap: 14px;
     }
 
     .add-student-grid {
@@ -563,7 +608,6 @@
       align-items: end;
     }
 
-    /* Filter Toolbar */
     .toolbar {
       display: flex;
       align-items: center;
@@ -587,23 +631,22 @@
 
     .filter-pill {
       border: 1px solid var(--border);
-      background: #fff;
+      background: var(--surface);
       color: var(--text-secondary);
       padding: 6px 12px;
       border-radius: 999px;
-      font-size: 12.5px;
+      font-size: 12px;
       font-weight: 600;
       cursor: pointer;
       font-family: inherit;
     }
 
     .filter-pill.active {
-      background: var(--text);
+      background: var(--primary);
       color: #fff;
-      border-color: var(--text);
+      border-color: var(--primary);
     }
 
-    /* Prediction Output Panel */
     .predict-layout {
       display: grid;
       grid-template-columns: 1.45fr 1fr;
@@ -611,11 +654,16 @@
       align-items: start;
     }
 
+    .sticky-panel {
+      position: sticky;
+      top: 84px;
+    }
+
     .result-hero {
       border-radius: 14px;
-      padding: 20px;
+      padding: 18px;
       border: 1px solid var(--border);
-      background: linear-gradient(135deg, #ffffff, #f8fafc);
+      background: var(--surface-subtle);
       margin-bottom: 16px;
     }
 
@@ -623,23 +671,36 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 14px;
-      margin-bottom: 12px;
+      gap: 12px;
+      margin-bottom: 10px;
       flex-wrap: wrap;
     }
 
     .big-score {
-      font-size: 42px;
+      font-size: 40px;
       font-weight: 800;
       letter-spacing: -0.03em;
       line-height: 1;
     }
 
     .big-score span {
-      font-size: 16px;
+      font-size: 15px;
       font-weight: 600;
       color: var(--text-muted);
     }
+
+    .delta-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .delta-up { background: var(--low-bg); color: var(--low); }
+    .delta-down { background: var(--high-bg); color: var(--high); }
+    .delta-flat { background: var(--surface-muted); color: var(--text-muted); }
 
     .score-meter {
       height: 10px;
@@ -652,7 +713,7 @@
     .score-meter-fill {
       height: 100%;
       border-radius: 999px;
-      transition: width 0.35s ease;
+      transition: width 0.3s ease;
     }
 
     .factor-item {
@@ -665,6 +726,8 @@
     .factor-top {
       display: flex;
       justify-content: space-between;
+      align-items: center;
+      gap: 8px;
       font-size: 13px;
       font-weight: 600;
       margin-bottom: 6px;
@@ -677,9 +740,10 @@
 
     .factor-bar {
       height: 6px;
-      background: #e2e8f0;
+      background: var(--border-strong);
       border-radius: 999px;
       overflow: hidden;
+      margin-bottom: 8px;
     }
 
     .factor-bar-fill {
@@ -695,17 +759,40 @@
       gap: 14px;
       padding: 14px 16px;
       background: var(--primary-soft);
-      border: 1px solid #c7d2fe;
+      border: 1px solid var(--primary-border);
       border-radius: 12px;
       margin-bottom: 16px;
       flex-wrap: wrap;
     }
 
+    .preset-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .switch-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      cursor: pointer;
+    }
+
+    .switch-label input {
+      width: auto;
+      accent-color: var(--primary);
+    }
+
     .empty-state {
       text-align: center;
-      padding: 36px 20px;
+      padding: 32px 18px;
       color: var(--text-muted);
-      font-size: 14px;
+      font-size: 13.5px;
     }
 
     .threshold-legend {
@@ -717,6 +804,13 @@
       margin-top: 10px;
       padding-top: 10px;
       border-top: 1px solid var(--border);
+    }
+
+    .row-actions {
+      display: inline-flex;
+      gap: 6px;
+      align-items: center;
+      justify-content: flex-end;
     }
 
     .loading-screen {
@@ -740,28 +834,21 @@
       to { transform: rotate(360deg); }
     }
 
-    @media (max-width: 960px) {
-      .kpi-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-      .grid-2, .predict-layout {
-        grid-template-columns: 1fr;
-      }
+    @media (max-width: 1080px) {
+      .grid-3 { grid-template-columns: 1fr 1fr; }
+      .predict-layout { grid-template-columns: 1fr; }
+      .sticky-panel { position: static; }
+    }
+
+    @media (max-width: 820px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-3, .grid-2 { grid-template-columns: 1fr; }
     }
 
     @media (max-width: 640px) {
-      .kpi-grid {
-        grid-template-columns: 1fr;
-      }
-      .add-student-grid {
-        grid-template-columns: 1fr;
-      }
-      .topbar-inner {
-        padding: 12px 14px;
-      }
-      .container {
-        padding: 14px 14px 36px;
-      }
+      .kpi-grid, .add-student-grid { grid-template-columns: 1fr; }
+      .topbar-inner { padding: 12px 14px; }
+      .container { padding: 14px 14px 36px; }
     }
   </style>
 </head>
@@ -771,17 +858,14 @@
   <script type="text/babel">
     const { useState, useEffect, useRef, useMemo } = React;
 
-    const api = async (url, body) => {
-      const res = await fetch(
-        url,
-        body !== undefined
-          ? {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify(body),
-            }
-          : undefined
-      );
+    const api = async (url, body, methodOverride) => {
+      const method = methodOverride || (body !== undefined ? "POST" : "GET");
+      const opts = { method };
+      if (body !== undefined) {
+        opts.headers = { "Content-Type": "application/json" };
+        opts.body = JSON.stringify(body);
+      }
+      const res = await fetch(url, opts);
       let data = null;
       try {
         data = await res.json();
@@ -820,8 +904,27 @@
       },
     ];
 
-    const formatLabel = (key) => key.replaceAll("_", " ");
+    // Benchmark metrics from notebook/results.json & README.md for the Insights tab
+    const MODEL_BENCHMARKS = [
+      { Model: "Linear Regression", cvMae: 0.514, trainR2: 0.711, mae: 0.418, rmse: 1.522, r2: 0.825, selected: true },
+      { Model: "Random Forest", cvMae: 1.127, trainR2: 0.877, mae: 0.987, rmse: 1.871, r2: 0.735, selected: false },
+      { Model: "Decision Tree", cvMae: 1.559, trainR2: 0.659, mae: 1.455, rmse: 2.310, r2: 0.596, selected: false },
+    ];
 
+    const TOP_IMPORTANCE = [
+      { feature: "Attendance", impact: 2.343 },
+      { feature: "Hours_Studied", impact: 1.709 },
+      { feature: "Access_to_Resources", impact: 0.570 },
+      { feature: "Previous_Scores", impact: 0.556 },
+      { feature: "Parental_Involvement", impact: 0.542 },
+      { feature: "Tutoring_Sessions", impact: 0.410 },
+      { feature: "Parental_Education_Level", impact: 0.218 },
+      { feature: "Family_Income", impact: 0.210 },
+      { feature: "Motivation_Level", impact: 0.200 },
+      { feature: "Peer_Influence", impact: 0.198 },
+    ];
+
+    const formatLabel = (key) => key.replaceAll("_", " ");
     const riskKey = (risk) => (risk ? risk.split(" ")[0] : "None");
 
     const RiskBadge = ({ risk }) => (
@@ -831,7 +934,12 @@
       </span>
     );
 
-    function ChartCanvas({ config, depsKey, height = 260 }) {
+    const chartThemeTokens = (theme) =>
+      theme === "dark"
+        ? { text: "#cbd5e1", grid: "rgba(148, 163, 184, 0.14)", border: "#111827" }
+        : { text: "#475569", grid: "#f1f5f9", border: "#ffffff" };
+
+    function ChartCanvas({ config, depsKey, height = 240 }) {
       const canvasRef = useRef(null);
 
       useEffect(() => {
@@ -847,14 +955,15 @@
       );
     }
 
-    function RiskBarChart({ counts }) {
+    function RiskBarChart({ counts, theme }) {
+      const t = chartThemeTokens(theme);
       const labels = ["High Risk", "Medium Risk", "Low Risk"];
       const data = labels.map((l) => counts[l] || 0);
 
       return (
         <ChartCanvas
-          height={250}
-          depsKey={JSON.stringify(data)}
+          height={230}
+          depsKey={`${theme}-${JSON.stringify(data)}`}
           config={{
             type: "bar",
             data: {
@@ -865,7 +974,7 @@
                   data,
                   backgroundColor: ["#ef4444", "#f59e0b", "#22c55e"],
                   borderRadius: 8,
-                  maxBarThickness: 56,
+                  maxBarThickness: 52,
                 },
               ],
             },
@@ -882,10 +991,11 @@
               scales: {
                 y: {
                   beginAtZero: true,
-                  ticks: { stepSize: 1, precision: 0 },
-                  grid: { color: "#f1f5f9" },
+                  ticks: { stepSize: 1, precision: 0, color: t.text },
+                  grid: { color: t.grid },
                 },
                 x: {
+                  ticks: { color: t.text },
                   grid: { display: false },
                 },
               },
@@ -895,19 +1005,20 @@
       );
     }
 
-    function RiskDoughnutChart({ counts }) {
+    function RiskDoughnutChart({ counts, theme }) {
+      const t = chartThemeTokens(theme);
       const labels = ["High Risk", "Medium Risk", "Low Risk", "Not Assessed"];
       const data = labels.map((l) => counts[l] || 0);
       const total = data.reduce((a, b) => a + b, 0);
 
       if (total === 0) {
-        return <div className="empty-state">Register students to view risk composition.</div>;
+        return <div className="empty-state">Register students to view cohort composition.</div>;
       }
 
       return (
         <ChartCanvas
-          height={250}
-          depsKey={JSON.stringify(data)}
+          height={230}
+          depsKey={`${theme}-${JSON.stringify(data)}`}
           config={{
             type: "doughnut",
             data: {
@@ -915,19 +1026,19 @@
               datasets: [
                 {
                   data,
-                  backgroundColor: ["#ef4444", "#f59e0b", "#22c55e", "#cbd5e1"],
+                  backgroundColor: ["#ef4444", "#f59e0b", "#22c55e", "#94a3b8"],
                   borderWidth: 2,
-                  borderColor: "#ffffff",
+                  borderColor: t.border,
                 },
               ],
             },
             options: {
               maintainAspectRatio: false,
-              cutout: "66%",
+              cutout: "65%",
               plugins: {
                 legend: {
                   position: "bottom",
-                  labels: { boxWidth: 12, padding: 14, font: { size: 12 } },
+                  labels: { color: t.text, boxWidth: 11, padding: 12, font: { size: 11.5 } },
                 },
               },
             },
@@ -936,17 +1047,98 @@
       );
     }
 
-    function HistoryLineChart({ history }) {
+    function ScoreHistogramChart({ students, theme }) {
+      const t = chartThemeTokens(theme);
+      const buckets = [
+        { label: "<50", test: (s) => s < 50, color: "#dc2626" },
+        { label: "50–59", test: (s) => s >= 50 && s < 60, color: "#ef4444" },
+        { label: "60–69", test: (s) => s >= 60 && s < 70, color: "#f59e0b" },
+        { label: "70–79", test: (s) => s >= 70 && s < 80, color: "#22c55e" },
+        { label: "80–89", test: (s) => s >= 80 && s < 90, color: "#16a34a" },
+        { label: "90+", test: (s) => s >= 90, color: "#15803d" },
+      ];
+      const assessed = students.filter((s) => typeof s.score === "number");
+      if (assessed.length === 0) {
+        return <div className="empty-state">Run predictions to view score distribution.</div>;
+      }
+      const data = buckets.map((b) => assessed.filter((s) => b.test(s.score)).length);
+
+      return (
+        <ChartCanvas
+          height={230}
+          depsKey={`${theme}-${JSON.stringify(data)}`}
+          config={{
+            type: "bar",
+            data: {
+              labels: buckets.map((b) => b.label),
+              datasets: [
+                {
+                  label: "Students",
+                  data,
+                  backgroundColor: buckets.map((b) => b.color),
+                  borderRadius: 6,
+                },
+              ],
+            },
+            options: {
+              maintainAspectRatio: false,
+              plugins: { legend: { display: false } },
+              scales: {
+                y: {
+                  beginAtZero: true,
+                  ticks: { stepSize: 1, precision: 0, color: t.text },
+                  grid: { color: t.grid },
+                },
+                x: {
+                  ticks: { color: t.text },
+                  grid: { display: false },
+                },
+              },
+            },
+          }}
+        />
+      );
+    }
+
+    function HistoryLineChart({ history, theme }) {
+      const t = chartThemeTokens(theme);
       const labels = history.map((h) => h.date);
       const scores = history.map((h) => Number(Number(h.score ?? 0).toFixed(1)));
       const pointColors = history.map((h) => RISK_COLORS[h.risk] || "#4f46e5");
 
+      const thresholdPlugin = {
+        id: "riskThresholds",
+        beforeDatasetsDraw(chart) {
+          const { ctx, chartArea, scales } = chart;
+          if (!chartArea || !scales?.y) return;
+          const drawLine = (val, color, label) => {
+            const y = scales.y.getPixelForValue(val);
+            if (y < chartArea.top || y > chartArea.bottom) return;
+            ctx.save();
+            ctx.beginPath();
+            ctx.setLineDash([5, 4]);
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 1.25;
+            ctx.moveTo(chartArea.left, y);
+            ctx.lineTo(chartArea.right, y);
+            ctx.stroke();
+            ctx.fillStyle = color;
+            ctx.font = "600 10px Inter, sans-serif";
+            ctx.fillText(label, chartArea.left + 6, y - 4);
+            ctx.restore();
+          };
+          drawLine(70, "rgba(34, 197, 94, 0.7)", "Low Risk (70)");
+          drawLine(60, "rgba(239, 68, 68, 0.7)", "High Risk (<60)");
+        },
+      };
+
       return (
         <ChartCanvas
           height={240}
-          depsKey={JSON.stringify(history)}
+          depsKey={`${theme}-${JSON.stringify(history)}`}
           config={{
             type: "line",
+            plugins: [thresholdPlugin],
             data: {
               labels,
               datasets: [
@@ -954,14 +1146,14 @@
                   label: "Predicted Score",
                   data: scores,
                   borderColor: "#4f46e5",
-                  backgroundColor: "rgba(79, 70, 229, 0.10)",
+                  backgroundColor: "rgba(79, 70, 229, 0.12)",
                   fill: true,
-                  tension: 0.3,
+                  tension: 0.28,
                   borderWidth: 2.5,
                   pointRadius: 5,
                   pointHoverRadius: 7,
                   pointBackgroundColor: pointColors,
-                  pointBorderColor: "#ffffff",
+                  pointBorderColor: t.border,
                   pointBorderWidth: 2,
                 },
               ],
@@ -981,11 +1173,13 @@
               },
               scales: {
                 y: {
-                  suggestedMin: 45,
-                  suggestedMax: 100,
-                  grid: { color: "#f1f5f9" },
+                  suggestedMin: 48,
+                  suggestedMax: 95,
+                  ticks: { color: t.text },
+                  grid: { color: t.grid },
                 },
                 x: {
+                  ticks: { color: t.text },
                   grid: { display: false },
                 },
               },
@@ -995,22 +1189,111 @@
       );
     }
 
+    function ModelComparisonChart({ theme }) {
+      const t = chartThemeTokens(theme);
+      return (
+        <ChartCanvas
+          height={250}
+          depsKey={`model-cmp-${theme}`}
+          config={{
+            type: "bar",
+            data: {
+              labels: MODEL_BENCHMARKS.map((m) => m.Model),
+              datasets: [
+                {
+                  label: "Test R² (higher better)",
+                  data: MODEL_BENCHMARKS.map((m) => m.r2),
+                  backgroundColor: "#4f46e5",
+                  borderRadius: 6,
+                },
+                {
+                  label: "Test MAE (lower better)",
+                  data: MODEL_BENCHMARKS.map((m) => m.mae),
+                  backgroundColor: "#f59e0b",
+                  borderRadius: 6,
+                },
+              ],
+            },
+            options: {
+              maintainAspectRatio: false,
+              plugins: {
+                legend: { position: "bottom", labels: { color: t.text, boxWidth: 12 } },
+              },
+              scales: {
+                y: { beginAtZero: true, ticks: { color: t.text }, grid: { color: t.grid } },
+                x: { ticks: { color: t.text }, grid: { display: false } },
+              },
+            },
+          }}
+        />
+      );
+    }
+
+    function FeatureImportanceChart({ theme }) {
+      const t = chartThemeTokens(theme);
+      return (
+        <ChartCanvas
+          height={270}
+          depsKey={`imp-${theme}`}
+          config={{
+            type: "bar",
+            data: {
+              labels: TOP_IMPORTANCE.map((x) => formatLabel(x.feature)),
+              datasets: [
+                {
+                  label: "Permutation Impact (MAE increase)",
+                  data: TOP_IMPORTANCE.map((x) => x.impact),
+                  backgroundColor: TOP_IMPORTANCE.map((_, idx) =>
+                    idx < 2 ? "#4f46e5" : idx < 6 ? "#6366f1" : "#94a3b8"
+                  ),
+                  borderRadius: 6,
+                },
+              ],
+            },
+            options: {
+              indexAxis: "y",
+              maintainAspectRatio: false,
+              plugins: { legend: { display: false } },
+              scales: {
+                x: { beginAtZero: true, ticks: { color: t.text }, grid: { color: t.grid } },
+                y: { ticks: { color: t.text, font: { size: 11.5 } }, grid: { display: false } },
+              },
+            },
+          }}
+        />
+      );
+    }
+
     function App() {
+      const [theme, setTheme] = useState(() => localStorage.getItem("ews-theme") || "light");
       const [meta, setMeta] = useState(null);
+      const [health, setHealth] = useState(null);
       const [students, setStudents] = useState([]);
       const [tab, setTab] = useState("overview");
       const [sid, setSid] = useState("");
       const [inputs, setInputs] = useState({});
       const [prediction, setPrediction] = useState(null);
+      const [simResult, setSimResult] = useState(null);
+      const [autoSim, setAutoSim] = useState(true);
+      const [simulating, setSimulating] = useState(false);
       const [history, setHistory] = useState([]);
       const [newStudent, setNewStudent] = useState({ name: "", email: "" });
+      const [editingId, setEditingId] = useState(null);
+      const [editDraft, setEditDraft] = useState({ name: "", email: "" });
+      const [confirmDeleteSid, setConfirmDeleteSid] = useState(null);
       const [search, setSearch] = useState("");
       const [riskFilter, setRiskFilter] = useState("All");
+      const [sortBy, setSortBy] = useState({ col: "id", dir: "asc" });
       const [err, setErr] = useState("");
       const [notice, setNotice] = useState("");
       const [loadingInit, setLoadingInit] = useState(true);
       const [savingStudent, setSavingStudent] = useState(false);
       const [predicting, setPredicting] = useState(false);
+
+      useEffect(() => {
+        document.documentElement.setAttribute("data-theme", theme);
+        localStorage.setItem("ews-theme", theme);
+      }, [theme]);
 
       const loadStudents = async () => {
         const list = await api("/api/students");
@@ -1018,21 +1301,58 @@
         return list;
       };
 
-      const resetToTypical = (featuresObj = meta?.features) => {
-        if (!featuresObj) return;
-        setInputs(
-          Object.fromEntries(Object.entries(featuresObj).map(([k, v]) => [k, v.typical]))
-        );
+      const buildTypicalInputs = (featuresObj = meta?.features) => {
+        if (!featuresObj) return {};
+        return Object.fromEntries(Object.entries(featuresObj).map(([k, v]) => [k, v.typical]));
+      };
+
+      const applyPreset = (mode) => {
+        if (!meta?.features) return;
+        const base = buildTypicalInputs(meta.features);
+        if (mode === "high_risk") {
+          setInputs({
+            ...base,
+            Hours_Studied: 7,
+            Attendance: 62,
+            Previous_Scores: 54,
+            Tutoring_Sessions: 0,
+            Access_to_Resources: "Low",
+            Parental_Involvement: "Low",
+            Motivation_Level: "Low",
+            Sleep_Hours: 5,
+            Internet_Access: "No",
+          });
+        } else if (mode === "high_achiever") {
+          setInputs({
+            ...base,
+            Hours_Studied: 32,
+            Attendance: 96,
+            Previous_Scores: 91,
+            Tutoring_Sessions: 3,
+            Access_to_Resources: "High",
+            Parental_Involvement: "High",
+            Motivation_Level: "High",
+            Teacher_Quality: "High",
+            Sleep_Hours: 8,
+            Internet_Access: "Yes",
+          });
+        } else {
+          setInputs(base);
+        }
       };
 
       const initLoad = async () => {
         setErr("");
         setLoadingInit(true);
         try {
-          const m = await api("/api/meta");
+          const [m, , h] = await Promise.all([
+            api("/api/meta"),
+            loadStudents(),
+            api("/api/health").catch(() => ({ status: "warn" })),
+          ]);
           setMeta(m);
-          resetToTypical(m.features);
-          await loadStudents();
+          setInputs(buildTypicalInputs(m.features));
+          setHealth(h);
         } catch (e) {
           setErr(e.message);
         } finally {
@@ -1051,7 +1371,12 @@
         if (!sid) return;
         api(`/api/history/${sid}`)
           .then((rows) => {
-            if (active) setHistory(rows);
+            if (!active) return;
+            setHistory(rows);
+            const last = rows[rows.length - 1];
+            if (last && last.inputs && typeof last.inputs === "object") {
+              setInputs((prev) => ({ ...prev, ...last.inputs }));
+            }
           })
           .catch((e) => {
             if (active) setErr(e.message);
@@ -1061,16 +1386,43 @@
         };
       }, [sid]);
 
+      // Live What-If Simulator (debounced, does not save to DB)
+      useEffect(() => {
+        if (!autoSim || !meta || tab !== "predict" || Object.keys(inputs).length === 0) return;
+        const timer = setTimeout(async () => {
+          setSimulating(true);
+          try {
+            const res = await api("/api/simulate", { inputs });
+            setSimResult(res);
+          } catch {
+            // Ignore transient incomplete numeric edits while typing
+          } finally {
+            setSimulating(false);
+          }
+        }, 260);
+        return () => clearTimeout(timer);
+      }, [inputs, autoSim, meta, tab]);
+
+      const runManualSimulation = async () => {
+        setErr("");
+        setSimulating(true);
+        try {
+          const res = await api("/api/simulate", { inputs });
+          setSimResult(res);
+        } catch (e) {
+          setErr(e.message);
+        } finally {
+          setSimulating(false);
+        }
+      };
+
       const stats = useMemo(() => {
         const counts = { "High Risk": 0, "Medium Risk": 0, "Low Risk": 0, "Not Assessed": 0 };
         let sum = 0;
         let assessed = 0;
         for (const s of students) {
-          if (s.risk && counts[s.risk] !== undefined) {
-            counts[s.risk] += 1;
-          } else {
-            counts["Not Assessed"] += 1;
-          }
+          if (s.risk && counts[s.risk] !== undefined) counts[s.risk] += 1;
+          else counts["Not Assessed"] += 1;
           if (typeof s.score === "number") {
             sum += s.score;
             assessed += 1;
@@ -1094,14 +1446,30 @@
 
       const filteredStudents = useMemo(() => {
         const q = search.trim().toLowerCase();
-        return students.filter((x) => {
-          const matchesQuery =
-            !q || `${x.id} ${x.name} ${x.email || ""}`.toLowerCase().includes(q);
+        const list = students.filter((x) => {
+          const matchesQuery = !q || `${x.id} ${x.name} ${x.email || ""}`.toLowerCase().includes(q);
           const studentRisk = x.risk || "Not Assessed";
           const matchesRisk = riskFilter === "All" || studentRisk === riskFilter;
           return matchesQuery && matchesRisk;
         });
-      }, [students, search, riskFilter]);
+        const mult = sortBy.dir === "asc" ? 1 : -1;
+        return [...list].sort((a, b) => {
+          if (sortBy.col === "name") return a.name.localeCompare(b.name) * mult;
+          if (sortBy.col === "score") return ((a.score ?? -1) - (b.score ?? -1)) * mult;
+          if (sortBy.col === "count") return ((a.prediction_count ?? 0) - (b.prediction_count ?? 0)) * mult;
+          return (a.id - b.id) * mult;
+        });
+      }, [students, search, riskFilter, sortBy]);
+
+      const toggleSort = (col) => {
+        setSortBy((prev) =>
+          prev.col === col
+            ? { col, dir: prev.dir === "asc" ? "desc" : "asc" }
+            : { col, dir: col === "score" || col === "count" ? "desc" : "asc" }
+        );
+      };
+
+      const sortArrow = (col) => (sortBy.col === col ? (sortBy.dir === "asc" ? " ↑" : " ↓") : "");
 
       const selectedStudent = useMemo(
         () => students.find((x) => String(x.id) === String(sid)) || null,
@@ -1121,11 +1489,8 @@
           });
           return { title: grp.title, keys };
         }).filter((g) => g.keys.length > 0);
-
         const remaining = Object.keys(meta.features).filter((k) => !used.has(k));
-        if (remaining.length > 0) {
-          sections.push({ title: "Additional Factors", keys: remaining });
-        }
+        if (remaining.length > 0) sections.push({ title: "Additional Factors", keys: remaining });
         return sections;
       }, [meta]);
 
@@ -1154,12 +1519,52 @@
         }
       };
 
+      const handleSaveEdit = async (id) => {
+        setErr("");
+        try {
+          await api(`/api/students/${id}`, editDraft, "PUT");
+          setEditingId(null);
+          await loadStudents();
+          setNotice(`Updated student #${id}.`);
+        } catch (ex) {
+          setErr(ex.message);
+        }
+      };
+
+      const handleDeleteStudent = async (id) => {
+        setErr("");
+        try {
+          await api(`/api/students/${id}`, undefined, "DELETE");
+          if (String(sid) === String(id)) setSid("");
+          setConfirmDeleteSid(null);
+          await loadStudents();
+          setNotice(`Removed student #${id} and their prediction history.`);
+        } catch (ex) {
+          setErr(ex.message);
+        }
+      };
+
+      const handleDeletePrediction = async (pid) => {
+        setErr("");
+        try {
+          await api(`/api/predictions/${pid}`, undefined, "DELETE");
+          const [updatedHistory] = await Promise.all([
+            api(`/api/history/${sid}`),
+            loadStudents(),
+          ]);
+          setHistory(updatedHistory);
+          setNotice("Removed prediction record from history.");
+        } catch (ex) {
+          setErr(ex.message);
+        }
+      };
+
       const handlePredict = async (e) => {
         e.preventDefault();
         setErr("");
         setNotice("");
         if (!sid) {
-          setErr("Please select a registered student before running a prediction.");
+          setErr("Please select a registered student before saving a prediction.");
           return;
         }
         setPredicting(true);
@@ -1169,6 +1574,7 @@
             inputs,
           });
           setPrediction(res);
+          setSimResult(res);
           const [updatedHistory] = await Promise.all([
             api(`/api/history/${sid}`),
             loadStudents(),
@@ -1182,6 +1588,28 @@
         } finally {
           setPredicting(false);
         }
+      };
+
+      const exportCsv = () => {
+        const headers = ["ID", "Name", "Email", "Latest Score", "Risk Status", "Assessments", "Last Assessed"];
+        const esc = (v) => `"${String(v ?? "").replaceAll('"', '""')}"`;
+        const rows = students.map((s) => [
+          s.id,
+          s.name,
+          s.email || "",
+          typeof s.score === "number" ? s.score.toFixed(1) : "",
+          s.risk || "Not Assessed",
+          s.prediction_count ?? 0,
+          s.last_assessed || "",
+        ]);
+        const csv = [headers, ...rows].map((r) => r.map(esc).join(",")).join("\n");
+        const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "student_early_warning_report.csv";
+        a.click();
+        URL.revokeObjectURL(url);
       };
 
       const studyAttendanceIndex = useMemo(() => {
@@ -1220,9 +1648,16 @@
         );
       }
 
-      const maxFactorGain = prediction?.factors?.length
-        ? Math.max(...prediction.factors.map((f) => f.gain), 1)
+      const activeResult = prediction || simResult;
+      const isSimulatedOnly = !prediction && Boolean(simResult);
+      const maxFactorGain = activeResult?.factors?.length
+        ? Math.max(...activeResult.factors.map((f) => f.gain), 1)
         : 1;
+
+      const scoreDelta =
+        activeResult && selectedStudent && typeof selectedStudent.score === "number"
+          ? Number((activeResult.score - selectedStudent.score).toFixed(1))
+          : null;
 
       const guidanceText = (risk) => {
         if (risk === "High Risk") {
@@ -1242,15 +1677,35 @@
                 <div className="brand-icon">EW</div>
                 <div>
                   <h1>Student Performance Early Warning System</h1>
-                  <p>AI-powered academic risk screening, factor diagnostics &amp; progress tracking</p>
+                  <p>AI risk screening, live what-if simulator &amp; longitudinal student tracking</p>
                 </div>
               </div>
-              <div className="header-meta">
+              <div className="header-actions">
                 <span className="pill model">
                   <span className="dot" />
-                  Model: {meta.model}
+                  {meta.model}
                 </span>
-                <span className="pill">19 Input Features</span>
+                <span className={`pill ${health?.status === "ok" ? "ok" : ""}`}>
+                  <span className="dot" />
+                  {health?.status === "ok" ? "PostgreSQL Connected" : "API Ready"}
+                </span>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={exportCsv}
+                  disabled={students.length === 0}
+                  title="Download roster and risk summary as CSV"
+                >
+                  Export CSV
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => setTheme((t) => (t === "light" ? "dark" : "light"))}
+                  aria-label="Toggle color theme"
+                >
+                  {theme === "light" ? "Dark Mode" : "Light Mode"}
+                </button>
               </div>
             </div>
           </header>
@@ -1258,7 +1713,7 @@
           <main className="container">
             <div className="disclaimer">
               <span>
-                <strong>Screening Notice:</strong> Predictions act as an early-warning aid for educators and do not replace teacher judgment or official grading.
+                <strong>Screening Notice:</strong> Predictions assist educators with early intervention and do not replace teacher judgment or official grading.
               </span>
               <span>
                 Thresholds: <strong>High</strong> &lt; 60 · <strong>Medium</strong> 60–69.9 · <strong>Low</strong> ≥ 70
@@ -1279,82 +1734,85 @@
               </div>
             )}
 
-            {/* KPI Summary */}
             <section className="kpi-grid">
               <div className="kpi-card">
                 <div className="kpi-label">Registered Students</div>
                 <div className="kpi-value">{stats.total}</div>
-                <div className="kpi-sub">{stats.assessed} assessed · Avg score: {stats.avgScore}</div>
+                <div className="kpi-sub">{stats.assessed} assessed · Cohort avg: {stats.avgScore}</div>
               </div>
               <div className="kpi-card kpi-high">
                 <div className="kpi-label">High Risk (&lt; 60)</div>
                 <div className="kpi-value">{stats.counts["High Risk"]}</div>
-                <div className="kpi-sub">Immediate attention needed</div>
+                <div className="kpi-sub">
+                  {stats.total ? `${Math.round((stats.counts["High Risk"] / stats.total) * 100)}% of cohort` : "Immediate support"}
+                </div>
               </div>
               <div className="kpi-card kpi-medium">
                 <div className="kpi-label">Medium Risk (60–69.9)</div>
                 <div className="kpi-value">{stats.counts["Medium Risk"]}</div>
-                <div className="kpi-sub">Monitor and support</div>
+                <div className="kpi-sub">
+                  {stats.total ? `${Math.round((stats.counts["Medium Risk"] / stats.total) * 100)}% of cohort` : "Monitor closely"}
+                </div>
               </div>
               <div className="kpi-card kpi-low">
                 <div className="kpi-label">Low Risk (≥ 70)</div>
                 <div className="kpi-value">{stats.counts["Low Risk"]}</div>
-                <div className="kpi-sub">On track academically</div>
+                <div className="kpi-sub">
+                  {stats.total ? `${Math.round((stats.counts["Low Risk"] / stats.total) * 100)}% of cohort` : "On track"}
+                </div>
               </div>
             </section>
 
-            {/* Navigation Tabs */}
             <nav className="tabs" aria-label="Workspace Views">
-              <button
-                className={`tab-btn ${tab === "overview" ? "active" : ""}`}
-                onClick={() => setTab("overview")}
-              >
+              <button className={`tab-btn ${tab === "overview" ? "active" : ""}`} onClick={() => setTab("overview")}>
                 Overview &amp; Alerts
                 {attentionList.length > 0 && <span className="tab-count">{attentionList.length}</span>}
               </button>
-              <button
-                className={`tab-btn ${tab === "students" ? "active" : ""}`}
-                onClick={() => setTab("students")}
-              >
-                Students &amp; Registration
+              <button className={`tab-btn ${tab === "students" ? "active" : ""}`} onClick={() => setTab("students")}>
+                Students &amp; Directory
                 <span className="tab-count">{students.length}</span>
               </button>
-              <button
-                className={`tab-btn ${tab === "predict" ? "active" : ""}`}
-                onClick={() => setTab("predict")}
-              >
-                Predict &amp; History
+              <button className={`tab-btn ${tab === "predict" ? "active" : ""}`} onClick={() => setTab("predict")}>
+                Predict, Simulator &amp; History
                 {selectedStudent && <span className="tab-count">#{selectedStudent.id}</span>}
+              </button>
+              <button className={`tab-btn ${tab === "insights" ? "active" : ""}`} onClick={() => setTab("insights")}>
+                Model &amp; Dataset Insights
               </button>
             </nav>
 
             {/* TAB 1: OVERVIEW */}
             {tab === "overview" && (
               <div>
-                <div className="grid-2">
+                <div className="grid-3">
                   <div className="card" style={{ marginBottom: 0 }}>
                     <div className="card-header">
                       <div>
                         <h2 className="card-title">Risk Distribution</h2>
-                        <p className="card-subtitle">Assessed students grouped by screening risk tier</p>
+                        <p className="card-subtitle">Assessed students by risk tier</p>
                       </div>
                     </div>
-                    <RiskBarChart counts={stats.counts} />
-                    <div className="threshold-legend">
-                      <span><strong style={{ color: "var(--high)" }}>High Risk:</strong> Predicted &lt; 60</span>
-                      <span><strong style={{ color: "var(--medium)" }}>Medium Risk:</strong> 60 to &lt; 70</span>
-                      <span><strong style={{ color: "var(--low)" }}>Low Risk:</strong> ≥ 70</span>
-                    </div>
+                    <RiskBarChart counts={stats.counts} theme={theme} />
                   </div>
 
                   <div className="card" style={{ marginBottom: 0 }}>
                     <div className="card-header">
                       <div>
                         <h2 className="card-title">Cohort Breakdown</h2>
-                        <p className="card-subtitle">Share across all {stats.total} registered students</p>
+                        <p className="card-subtitle">All {stats.total} registered students</p>
                       </div>
                     </div>
-                    <RiskDoughnutChart counts={stats.counts} />
+                    <RiskDoughnutChart counts={stats.counts} theme={theme} />
+                  </div>
+
+                  <div className="card" style={{ marginBottom: 0 }}>
+                    <div className="card-header">
+                      <div>
+                        <h2 className="card-title">Score Distribution</h2>
+                        <p className="card-subtitle">Latest predicted scores by band</p>
+                      </div>
+                    </div>
+                    <ScoreHistogramChart students={students} theme={theme} />
                   </div>
                 </div>
 
@@ -1363,11 +1821,11 @@
                     <div>
                       <h2 className="card-title">Students Requiring Attention</h2>
                       <p className="card-subtitle">
-                        High and Medium risk students ordered by lowest latest predicted score. Click any row to assess or view history.
+                        High and Medium risk students ordered by lowest predicted score. Click any row to simulate interventions or view history.
                       </p>
                     </div>
                     <button className="btn btn-secondary btn-sm" onClick={() => setTab("students")}>
-                      Manage All Students
+                      Manage Directory
                     </button>
                   </div>
 
@@ -1384,6 +1842,8 @@
                             <th>Student Name</th>
                             <th>Email</th>
                             <th>Latest Score</th>
+                            <th>Assessments</th>
+                            <th>Last Assessed</th>
                             <th>Risk Status</th>
                             <th style={{ textAlign: "right" }}>Action</th>
                           </tr>
@@ -1395,7 +1855,7 @@
                             return (
                               <tr
                                 key={x.id}
-                                className={String(x.id) === String(sid) ? "selected-row" : ""}
+                                className={`clickable ${String(x.id) === String(sid) ? "selected-row" : ""}`}
                                 onClick={() => openStudentPrediction(x.id)}
                               >
                                 <td><strong>#{x.id}</strong></td>
@@ -1409,6 +1869,8 @@
                                     </div>
                                   </div>
                                 </td>
+                                <td>{x.prediction_count ?? 0}</td>
+                                <td style={{ color: "var(--text-muted)" }}>{x.last_assessed || "—"}</td>
                                 <td><RiskBadge risk={x.risk} /></td>
                                 <td style={{ textAlign: "right" }}>
                                   <button
@@ -1418,7 +1880,7 @@
                                       openStudentPrediction(x.id);
                                     }}
                                   >
-                                    Assess / History →
+                                    Assess / Simulate →
                                   </button>
                                 </td>
                               </tr>
@@ -1432,14 +1894,14 @@
               </div>
             )}
 
-            {/* TAB 2: STUDENTS & REGISTRATION */}
+            {/* TAB 2: STUDENTS */}
             {tab === "students" && (
               <div>
                 <div className="card">
                   <div className="card-header">
                     <div>
                       <h2 className="card-title">Register New Student</h2>
-                      <p className="card-subtitle">Add a student to PostgreSQL so predictions and history can be tracked over time</p>
+                      <p className="card-subtitle">Create a student record in PostgreSQL to track predictions over time</p>
                     </div>
                   </div>
                   <form className="add-student-grid" onSubmit={handleAddStudent}>
@@ -1472,7 +1934,7 @@
                     <div>
                       <h2 className="card-title">Student Directory</h2>
                       <p className="card-subtitle">
-                        Showing {filteredStudents.length} of {students.length} registered students
+                        Showing {filteredStudents.length} of {students.length} students · Click column headers to sort
                       </p>
                     </div>
                   </div>
@@ -1506,40 +1968,101 @@
                       <table>
                         <thead>
                           <tr>
-                            <th>ID</th>
-                            <th>Name</th>
+                            <th className="sortable" onClick={() => toggleSort("id")}>ID{sortArrow("id")}</th>
+                            <th className="sortable" onClick={() => toggleSort("name")}>Name{sortArrow("name")}</th>
                             <th>Email</th>
-                            <th>Latest Score</th>
+                            <th className="sortable" onClick={() => toggleSort("score")}>Latest Score{sortArrow("score")}</th>
+                            <th className="sortable" onClick={() => toggleSort("count")}>Assessments{sortArrow("count")}</th>
                             <th>Risk Status</th>
-                            <th style={{ textAlign: "right" }}>Action</th>
+                            <th style={{ textAlign: "right" }}>Actions</th>
                           </tr>
                         </thead>
                         <tbody>
-                          {filteredStudents.map((x) => (
-                            <tr
-                              key={x.id}
-                              className={String(x.id) === String(sid) ? "selected-row" : ""}
-                              onClick={() => openStudentPrediction(x.id)}
-                            >
-                              <td><strong>#{x.id}</strong></td>
-                              <td><strong>{x.name}</strong></td>
-                              <td style={{ color: "var(--text-muted)" }}>{x.email || "—"}</td>
-                              <td>{typeof x.score === "number" ? <strong>{x.score.toFixed(1)}</strong> : "—"}</td>
-                              <td><RiskBadge risk={x.risk} /></td>
-                              <td style={{ textAlign: "right" }}>
-                                <button
-                                  type="button"
-                                  className="btn btn-primary btn-sm"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    openStudentPrediction(x.id);
-                                  }}
-                                >
-                                  Predict →
-                                </button>
-                              </td>
-                            </tr>
-                          ))}
+                          {filteredStudents.map((x) => {
+                            const isEditing = editingId === x.id;
+                            return (
+                              <tr
+                                key={x.id}
+                                className={!isEditing ? `clickable ${String(x.id) === String(sid) ? "selected-row" : ""}` : ""}
+                                onClick={() => !isEditing && openStudentPrediction(x.id)}
+                              >
+                                <td><strong>#{x.id}</strong></td>
+                                <td onClick={(e) => isEditing && e.stopPropagation()}>
+                                  {isEditing ? (
+                                    <input
+                                      value={editDraft.name}
+                                      onChange={(e) => setEditDraft({ ...editDraft, name: e.target.value })}
+                                      aria-label="Edit student name"
+                                    />
+                                  ) : (
+                                    <strong>{x.name}</strong>
+                                  )}
+                                </td>
+                                <td onClick={(e) => isEditing && e.stopPropagation()} style={{ color: "var(--text-muted)" }}>
+                                  {isEditing ? (
+                                    <input
+                                      value={editDraft.email}
+                                      onChange={(e) => setEditDraft({ ...editDraft, email: e.target.value })}
+                                      placeholder="Email"
+                                      aria-label="Edit student email"
+                                    />
+                                  ) : (
+                                    x.email || "—"
+                                  )}
+                                </td>
+                                <td>{typeof x.score === "number" ? <strong>{x.score.toFixed(1)}</strong> : "—"}</td>
+                                <td>{x.prediction_count ?? 0}</td>
+                                <td><RiskBadge risk={x.risk} /></td>
+                                <td style={{ textAlign: "right" }} onClick={(e) => e.stopPropagation()}>
+                                  {isEditing ? (
+                                    <div className="row-actions">
+                                      <button className="btn btn-primary btn-sm" onClick={() => handleSaveEdit(x.id)}>
+                                        Save
+                                      </button>
+                                      <button className="btn btn-secondary btn-sm" onClick={() => setEditingId(null)}>
+                                        Cancel
+                                      </button>
+                                    </div>
+                                  ) : (
+                                    <div className="row-actions">
+                                      <button
+                                        className="btn btn-primary btn-sm"
+                                        onClick={() => openStudentPrediction(x.id)}
+                                      >
+                                        Predict
+                                      </button>
+                                      <button
+                                        className="btn btn-secondary btn-sm"
+                                        onClick={() => {
+                                          setEditingId(x.id);
+                                          setEditDraft({ name: x.name, email: x.email || "" });
+                                        }}
+                                      >
+                                        Edit
+                                      </button>
+                                      {confirmDeleteSid === x.id ? (
+                                        <>
+                                          <button className="btn btn-danger btn-sm" onClick={() => handleDeleteStudent(x.id)}>
+                                            Confirm
+                                          </button>
+                                          <button className="btn btn-secondary btn-sm" onClick={() => setConfirmDeleteSid(null)}>
+                                            No
+                                          </button>
+                                        </>
+                                      ) : (
+                                        <button
+                                          className="btn btn-danger btn-sm"
+                                          onClick={() => setConfirmDeleteSid(x.id)}
+                                        >
+                                          Delete
+                                        </button>
+                                      )}
+                                    </div>
+                                  )}
+                                </td>
+                              </tr>
+                            );
+                          })}
                         </tbody>
                       </table>
                     </div>
@@ -1548,15 +2071,15 @@
               </div>
             )}
 
-            {/* TAB 3: PREDICT & HISTORY */}
+            {/* TAB 3: PREDICT, SIMULATOR & HISTORY */}
             {tab === "predict" && (
               <div>
                 <div className="student-banner">
                   <div style={{ flex: 1, minWidth: 240 }}>
                     <label className="field">
-                      <span style={{ color: "var(--primary)" }}>Selected Student</span>
+                      <span style={{ color: "var(--primary)" }}>Selected Student (for saving official history)</span>
                       <select value={sid} onChange={(e) => setSid(e.target.value)}>
-                        <option value="">-- Choose a registered student --</option>
+                        <option value="">-- Choose a registered student (or use simulator below) --</option>
                         {students.map((x) => (
                           <option key={x.id} value={x.id}>
                             #{x.id} — {x.name} {x.email ? `(${x.email})` : ""}
@@ -1567,9 +2090,11 @@
                   </div>
 
                   {selectedStudent ? (
-                    <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
                       <div>
-                        <div style={{ fontSize: 12, color: "var(--text-muted)", fontWeight: 600 }}>Latest Assessment</div>
+                        <div style={{ fontSize: 12, color: "var(--text-muted)", fontWeight: 600 }}>
+                          Saved Baseline ({selectedStudent.prediction_count ?? 0} records)
+                        </div>
                         <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 2 }}>
                           <strong>
                             {typeof selectedStudent.score === "number"
@@ -1588,29 +2113,52 @@
                 </div>
 
                 <div className="predict-layout">
-                  {/* Left: Feature Form */}
+                  {/* Left: Feature Form with Sliders + Presets */}
                   <form className="card" style={{ marginBottom: 0 }} onSubmit={handlePredict}>
                     <div className="card-header">
                       <div>
-                        <h2 className="card-title">Student Factors (19 Features)</h2>
+                        <h2 className="card-title">Student Factors &amp; What-If Controls</h2>
                         <p className="card-subtitle">
-                          Adjust academic, support, and lifestyle attributes to predict exam score
+                          Adjust sliders or selectors to test interventions live, then save to student history
                         </p>
                       </div>
-                      <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+                      <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
                         {studyAttendanceIndex !== null && (
                           <span className="pill" title="Engineered feature: Hours_Studied × Attendance / 100">
-                            Study×Att Index: <strong>{studyAttendanceIndex}</strong>
+                            Study×Att: <strong>{studyAttendanceIndex}</strong>
                           </span>
                         )}
+                        <label className="switch-label">
+                          <input
+                            type="checkbox"
+                            checked={autoSim}
+                            onChange={(e) => setAutoSim(e.target.checked)}
+                          />
+                          Live What-If
+                        </label>
+                      </div>
+                    </div>
+
+                    <div className="preset-bar">
+                      <span style={{ fontSize: 12, fontWeight: 600, color: "var(--text-muted)" }}>Quick Presets:</span>
+                      <button type="button" className="btn btn-secondary btn-sm" onClick={() => applyPreset("typical")}>
+                        Typical Student
+                      </button>
+                      <button type="button" className="btn btn-secondary btn-sm" onClick={() => applyPreset("high_risk")}>
+                        At-Risk Profile
+                      </button>
+                      <button type="button" className="btn btn-secondary btn-sm" onClick={() => applyPreset("high_achiever")}>
+                        High Achiever
+                      </button>
+                      {history.length > 0 && history[history.length - 1]?.inputs && (
                         <button
                           type="button"
                           className="btn btn-secondary btn-sm"
-                          onClick={() => resetToTypical()}
+                          onClick={() => setInputs((prev) => ({ ...prev, ...history[history.length - 1].inputs }))}
                         >
-                          Reset to Typical
+                          Restore Latest Saved
                         </button>
-                      </div>
+                      )}
                     </div>
 
                     {featureSections.map((section) => (
@@ -1624,30 +2172,46 @@
                                 <span className="field-head">
                                   <span>{formatLabel(key)}</span>
                                   {f.type === "num" && (
-                                    <span className="field-range">
-                                      {f.min}–{f.max}
-                                    </span>
+                                    <span className="field-range">{f.min}–{f.max}</span>
                                   )}
                                 </span>
                                 {f.type === "num" ? (
-                                  <input
-                                    type="number"
-                                    step="any"
-                                    min={f.min}
-                                    max={f.max}
-                                    value={inputs[key] ?? ""}
-                                    onChange={(e) => setInputs((prev) => ({ ...prev, [key]: e.target.value }))}
-                                    required
-                                  />
+                                  <div className="num-combo">
+                                    <input
+                                      type="number"
+                                      step="any"
+                                      min={f.min}
+                                      max={f.max}
+                                      value={inputs[key] ?? ""}
+                                      onChange={(e) => {
+                                        setPrediction(null);
+                                        setInputs((prev) => ({ ...prev, [key]: e.target.value }));
+                                      }}
+                                      required
+                                    />
+                                    <input
+                                      type="range"
+                                      min={f.min}
+                                      max={f.max}
+                                      step={f.max - f.min <= 10 ? 1 : 1}
+                                      value={inputs[key] === "" ? f.typical : inputs[key]}
+                                      onChange={(e) => {
+                                        setPrediction(null);
+                                        setInputs((prev) => ({ ...prev, [key]: Number(e.target.value) }));
+                                      }}
+                                      aria-label={`${formatLabel(key)} slider`}
+                                    />
+                                  </div>
                                 ) : (
                                   <select
                                     value={inputs[key] ?? ""}
-                                    onChange={(e) => setInputs((prev) => ({ ...prev, [key]: e.target.value }))}
+                                    onChange={(e) => {
+                                      setPrediction(null);
+                                      setInputs((prev) => ({ ...prev, [key]: e.target.value }));
+                                    }}
                                   >
                                     {f.options.map((opt) => (
-                                      <option key={opt} value={opt}>
-                                        {opt}
-                                      </option>
+                                      <option key={opt} value={opt}>{opt}</option>
                                     ))}
                                   </select>
                                 )}
@@ -1658,59 +2222,92 @@
                       </div>
                     ))}
 
-                    <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 8 }}>
-                      <button className="btn btn-primary" type="submit" disabled={predicting} style={{ width: "100%", padding: "12px 18px" }}>
-                        {predicting ? "Running ML Prediction…" : "Run Score Prediction & Save"}
+                    <div style={{ display: "flex", gap: 10, marginTop: 10, flexWrap: "wrap" }}>
+                      {!autoSim && (
+                        <button
+                          type="button"
+                          className="btn btn-secondary"
+                          onClick={runManualSimulation}
+                          disabled={simulating}
+                          style={{ flex: 1 }}
+                        >
+                          {simulating ? "Simulating…" : "Simulate What-If"}
+                        </button>
+                      )}
+                      <button
+                        className="btn btn-primary"
+                        type="submit"
+                        disabled={predicting}
+                        style={{ flex: 2, padding: "12px 18px" }}
+                      >
+                        {predicting ? "Saving Prediction…" : "Save Official Prediction to History"}
                       </button>
                     </div>
                   </form>
 
-                  {/* Right: Result + History */}
-                  <div>
+                  {/* Right: Live Result + History */}
+                  <div className="sticky-panel">
                     <div className="card">
                       <div className="card-header">
                         <div>
-                          <h2 className="card-title">Prediction Result</h2>
-                          <p className="card-subtitle">Score estimate and what-if improvement factors</p>
+                          <h2 className="card-title">
+                            {isSimulatedOnly ? "Live What-If Estimate" : "Saved Prediction Result"}
+                          </h2>
+                          <p className="card-subtitle">
+                            {simulating
+                              ? "Updating live estimate…"
+                              : isSimulatedOnly
+                              ? "Preview only — click Save Official Prediction to record"
+                              : "Recorded in PostgreSQL history"}
+                          </p>
                         </div>
+                        {scoreDelta !== null && (
+                          <span
+                            className={`delta-pill ${
+                              scoreDelta > 0 ? "delta-up" : scoreDelta < 0 ? "delta-down" : "delta-flat"
+                            }`}
+                          >
+                            {scoreDelta > 0 ? `+${scoreDelta}` : scoreDelta} vs saved
+                          </span>
+                        )}
                       </div>
 
-                      {!prediction ? (
-                        <div className="empty-state" style={{ padding: "24px 12px" }}>
-                          Select a student and click <strong>Run Score Prediction &amp; Save</strong> to see the predicted score, risk classification, and key improvement levers.
+                      {!activeResult ? (
+                        <div className="empty-state" style={{ padding: "22px 12px" }}>
+                          Adjust any factor or click <strong>Save Official Prediction</strong> to view the predicted exam score and improvement levers.
                         </div>
                       ) : (
                         <div>
                           <div className="result-hero">
                             <div className="result-score-row">
-                              <div className="big-score" style={{ color: RISK_COLORS[prediction.risk] }}>
-                                {prediction.score} <span>/ 100</span>
+                              <div className="big-score" style={{ color: RISK_COLORS[activeResult.risk] }}>
+                                {activeResult.score} <span>/ 100</span>
                               </div>
-                              <RiskBadge risk={prediction.risk} />
+                              <RiskBadge risk={activeResult.risk} />
                             </div>
                             <div className="score-meter">
                               <div
                                 className="score-meter-fill"
                                 style={{
-                                  width: `${Math.min(100, Math.max(0, prediction.score))}%`,
-                                  background: RISK_COLORS[prediction.risk],
+                                  width: `${Math.min(100, Math.max(0, activeResult.score))}%`,
+                                  background: RISK_COLORS[activeResult.risk],
                                 }}
                               />
                             </div>
                             <p style={{ margin: 0, fontSize: 13, color: "var(--text-secondary)" }}>
-                              {guidanceText(prediction.risk)}
+                              {guidanceText(activeResult.risk)}
                             </p>
                           </div>
 
                           <h3 style={{ fontSize: 13.5, margin: "0 0 10px", fontWeight: 700 }}>
                             Top Improvement Factors (What-If Typical)
                           </h3>
-                          {prediction.factors.length === 0 ? (
+                          {activeResult.factors.length === 0 ? (
                             <p style={{ fontSize: 13, color: "var(--text-muted)", margin: 0 }}>
-                              No major factors below typical baseline (+0.2 pts threshold).
+                              No weak inputs below typical baseline (+0.2 pts threshold).
                             </p>
                           ) : (
-                            prediction.factors.map((f) => (
+                            activeResult.factors.map((f) => (
                               <div className="factor-item" key={f.factor}>
                                 <div className="factor-top">
                                   <span>{formatLabel(f.factor)}</span>
@@ -1722,6 +2319,18 @@
                                     style={{ width: `${Math.min(100, (f.gain / maxFactorGain) * 100)}%` }}
                                   />
                                 </div>
+                                {f.typical !== undefined && (
+                                  <button
+                                    type="button"
+                                    className="btn btn-secondary btn-sm"
+                                    onClick={() => {
+                                      setPrediction(null);
+                                      setInputs((prev) => ({ ...prev, [f.factor]: f.typical }));
+                                    }}
+                                  >
+                                    Apply typical ({f.typical})
+                                  </button>
+                                )}
                               </div>
                             ))
                           )}
@@ -1735,36 +2344,65 @@
                           <h2 className="card-title">Prediction History &amp; Trend</h2>
                           <p className="card-subtitle">
                             {selectedStudent
-                              ? `${history.length} recorded prediction${history.length === 1 ? "" : "s"} for ${selectedStudent.name}`
+                              ? `${history.length} saved record${history.length === 1 ? "" : "s"} for ${selectedStudent.name}`
                               : "Select a student to view history"}
                           </p>
                         </div>
                       </div>
 
                       {history.length === 0 ? (
-                        <div className="empty-state" style={{ padding: "24px 12px" }}>
+                        <div className="empty-state" style={{ padding: "22px 12px" }}>
                           {selectedStudent
-                            ? "No predictions recorded yet for this student."
+                            ? "No saved predictions yet for this student."
                             : "Choose a student above to inspect historical predictions."}
                         </div>
                       ) : (
                         <div>
-                          <HistoryLineChart history={history} />
-                          <div className="table-wrap" style={{ marginTop: 14, maxHeight: 220, overflowY: "auto" }}>
+                          <HistoryLineChart history={history} theme={theme} />
+                          <div className="table-wrap" style={{ marginTop: 14, maxHeight: 240, overflowY: "auto" }}>
                             <table>
                               <thead>
                                 <tr>
                                   <th>Date</th>
                                   <th>Score</th>
                                   <th>Risk</th>
+                                  <th style={{ textAlign: "right" }}>Actions</th>
                                 </tr>
                               </thead>
                               <tbody>
                                 {[...history].reverse().map((h, i) => (
-                                  <tr key={`${h.date}-${i}`} style={{ cursor: "default" }}>
-                                    <td style={{ color: "var(--text-secondary)" }}>{h.date}</td>
+                                  <tr key={h.id || `${h.date}-${i}`}>
+                                    <td style={{ color: "var(--text-secondary)", fontSize: 12.5 }}>{h.date}</td>
                                     <td><strong>{Number(h.score ?? 0).toFixed(1)}</strong></td>
                                     <td><RiskBadge risk={h.risk} /></td>
+                                    <td style={{ textAlign: "right" }}>
+                                      <div className="row-actions">
+                                        {h.inputs && (
+                                          <button
+                                            type="button"
+                                            className="btn btn-secondary btn-sm"
+                                            onClick={() => {
+                                              setPrediction(null);
+                                              setInputs((prev) => ({ ...prev, ...h.inputs }));
+                                              setNotice(`Loaded inputs from ${h.date} into simulator.`);
+                                            }}
+                                            title="Load these historical inputs into the form"
+                                          >
+                                            Load
+                                          </button>
+                                        )}
+                                        {h.id && (
+                                          <button
+                                            type="button"
+                                            className="btn btn-danger btn-sm"
+                                            onClick={() => handleDeletePrediction(h.id)}
+                                            title="Delete this prediction record"
+                                          >
+                                            ×
+                                          </button>
+                                        )}
+                                      </div>
+                                    </td>
                                   </tr>
                                 ))}
                               </tbody>
@@ -1773,6 +2411,105 @@
                         </div>
                       )}
                     </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* TAB 4: MODEL & DATASET INSIGHTS */}
+            {tab === "insights" && (
+              <div>
+                <div className="kpi-grid">
+                  <div className="kpi-card">
+                    <div className="kpi-label">Dataset Records</div>
+                    <div className="kpi-value">6,607</div>
+                    <div className="kpi-sub">5,284 train / 1,322 test (80/20 split)</div>
+                  </div>
+                  <div className="kpi-card kpi-low">
+                    <div className="kpi-label">Selected Model Test R²</div>
+                    <div className="kpi-value">0.825</div>
+                    <div className="kpi-sub">Linear Regression (82.5% variance explained)</div>
+                  </div>
+                  <div className="kpi-card">
+                    <div className="kpi-label">Test MAE / RMSE</div>
+                    <div className="kpi-value">0.418</div>
+                    <div className="kpi-sub">MAE 0.418 marks · RMSE 1.522 marks</div>
+                  </div>
+                  <div className="kpi-card kpi-low">
+                    <div className="kpi-label">Risk Tier Accuracy</div>
+                    <div className="kpi-value">96.7%</div>
+                    <div className="kpi-sub">Low / Medium / High screening accuracy</div>
+                  </div>
+                </div>
+
+                <div className="grid-2">
+                  <div className="card" style={{ marginBottom: 0 }}>
+                    <div className="card-header">
+                      <div>
+                        <h2 className="card-title">Model Evaluation Comparison</h2>
+                        <p className="card-subtitle">5-fold CV &amp; holdout test set comparison (random_state=42)</p>
+                      </div>
+                    </div>
+                    <ModelComparisonChart theme={theme} />
+                  </div>
+
+                  <div className="card" style={{ marginBottom: 0 }}>
+                    <div className="card-header">
+                      <div>
+                        <h2 className="card-title">Top Permutation Feature Importance</h2>
+                        <p className="card-subtitle">Drivers with highest impact on predicted exam score</p>
+                      </div>
+                    </div>
+                    <FeatureImportanceChart theme={theme} />
+                  </div>
+                </div>
+
+                <div className="card">
+                  <div className="card-header">
+                    <div>
+                      <h2 className="card-title">Benchmark Metrics &amp; Pipeline Architecture</h2>
+                      <p className="card-subtitle">
+                        Preprocessing (median/mode imputation, StandardScaler, OneHotEncoder) runs inside a leak-free Scikit-learn Pipeline
+                      </p>
+                    </div>
+                  </div>
+                  <div className="table-wrap">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>Model</th>
+                          <th>5-Fold CV MAE</th>
+                          <th>Train R²</th>
+                          <th>Test MAE</th>
+                          <th>Test RMSE</th>
+                          <th>Test R²</th>
+                          <th>Status</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {MODEL_BENCHMARKS.map((m) => (
+                          <tr key={m.Model}>
+                            <td><strong>{m.Model}</strong></td>
+                            <td>{m.cvMae.toFixed(3)}</td>
+                            <td>{m.trainR2.toFixed(3)}</td>
+                            <td>{m.mae.toFixed(3)}</td>
+                            <td>{m.rmse.toFixed(3)}</td>
+                            <td><strong>{m.r2.toFixed(3)}</strong></td>
+                            <td>
+                              {m.selected ? (
+                                <span className="badge badge-Low"><span className="dot" />Active Production Model</span>
+                              ) : (
+                                <span className="badge badge-None">Evaluated Baseline</span>
+                              )}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                  <div className="threshold-legend">
+                    <span><strong>Engineered Feature:</strong> Study_Attendance = Hours_Studied × Attendance / 100</span>
+                    <span><strong>Screening Rules:</strong> High &lt; 60 · Medium 60–69.9 · Low ≥ 70</span>
                   </div>
                 </div>
               </div>
