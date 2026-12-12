@@ -1,4 +1,4 @@
-import os, joblib, pandas as pd, psycopg2
+import os, re, difflib, joblib, pandas as pd, psycopg2
 from pathlib import Path
 from dotenv import load_dotenv
 from psycopg2.extras import RealDictCursor
@@ -63,6 +63,113 @@ def factors(row, s):
         if gain > 0.2:
             out.append({"factor": k, "gain": round(gain, 1), "typical": m["typical"]})
     return sorted(out, key=lambda f: -f["gain"])[:3]
+
+_MISSING_TOKENS = {"", "na", "n/a", "nan", "null", "none", "-", "--", "?", "missing", "undefined"}
+_CANON_META = {re.sub(r"[^a-z0-9]", "", k.lower()): k for k in META}
+_CAT_ALIASES = {
+    "y": "Yes", "yes": "Yes", "true": "Yes", "1": "Yes",
+    "n": "No", "no": "No", "false": "No", "0": "No",
+    "hs": "High School", "highschool": "High School",
+    "postgrad": "Postgraduate", "pg": "Postgraduate", "postgraduate": "Postgraduate",
+    "med": "Medium", "mid": "Medium",
+    "pos": "Positive", "neg": "Negative", "neu": "Neutral",
+    "pub": "Public", "pri": "Private", "mod": "Moderate", "col": "College",
+}
+
+def canonicalize_row_keys(raw):
+    """Map messy CSV column headers (casing, spaces, hyphens) to canonical model keys."""
+    out = {}
+    for k, v in (raw or {}).items():
+        if k is None:
+            continue
+        ck = re.sub(r"[^a-z0-9]", "", str(k).lower())
+        if ck in _CANON_META:
+            out[_CANON_META[ck]] = v
+        elif ck in {"name", "studentname", "fullname", "student"} and "name" not in out:
+            out["name"] = v
+        elif ck in {"email", "emailaddress", "studentemail"} and "email" not in out:
+            out["email"] = v
+        elif ck in {"examscore", "actualscore"} and "actual_score" not in out:
+            out["actual_score"] = v
+    return out
+
+def _match_category(val, options):
+    """Match a noisy categorical string (case, whitespace, abbreviation, missing letters) to valid options."""
+    cleaned = re.sub(r"\s+", " ", str(val).strip())
+    low = cleaned.lower()
+    opt_by_low = {o.lower(): o for o in options}
+    if low in opt_by_low:
+        return opt_by_low[low], cleaned != opt_by_low[low]
+
+    compact = re.sub(r"[^a-z0-9]", "", low)
+    if compact in _CAT_ALIASES and _CAT_ALIASES[compact] in options:
+        return _CAT_ALIASES[compact], True
+
+    # Unique prefix match (e.g. 'm' -> 'Medium' or 'Male', 'h' -> 'High', 'fem' -> 'Female')
+    prefix_hits = [o for o in options if o.lower().startswith(low) and len(low) >= 1]
+    if len(prefix_hits) == 1:
+        return prefix_hits[0], True
+
+    # Fuzzy match for missing/swapped letters (e.g. 'medum' -> 'Medium', 'positve' -> 'Positive')
+    close = difflib.get_close_matches(low, list(opt_by_low.keys()), n=1, cutoff=0.55)
+    if close:
+        return opt_by_low[close[0]], True
+    return None, False
+
+def clean_and_impute_row(raw, auto_clean=True):
+    """Normalize headers/values and impute missing cells using training META typical values."""
+    src = canonicalize_row_keys(raw) if auto_clean else (raw or {})
+    if not auto_clean:
+        row, err = validate_inputs(src)
+        return row, err, {"imputed": 0, "normalized": 0, "clamped": 0}, src
+
+    row = {}
+    stats = {"imputed": 0, "normalized": 0, "clamped": 0}
+    for k, m in META.items():
+        v = src.get(k)
+        sval = "" if v is None else str(v).strip()
+        is_missing = sval.lower() in _MISSING_TOKENS
+
+        if m["type"] == "num":
+            if is_missing:
+                row[k] = float(m["typical"])
+                stats["imputed"] += 1
+                continue
+            num_str = re.sub(r"[%,\s]", "", sval)
+            try:
+                num = float(num_str)
+            except ValueError:
+                match = re.search(r"[-+]?\d*\.?\d+", sval)
+                if match:
+                    num = float(match.group(0))
+                    stats["normalized"] += 1
+                else:
+                    row[k] = float(m["typical"])
+                    stats["imputed"] += 1
+                    continue
+            if num_str != sval:
+                stats["normalized"] += 1
+            if num < m["min"]:
+                num = float(m["min"])
+                stats["clamped"] += 1
+            elif num > m["max"]:
+                num = float(m["max"])
+                stats["clamped"] += 1
+            row[k] = num
+        else:
+            if is_missing:
+                row[k] = m["typical"]
+                stats["imputed"] += 1
+                continue
+            matched, changed = _match_category(sval, m["options"])
+            if matched is None:
+                row[k] = m["typical"]
+                stats["imputed"] += 1
+            else:
+                row[k] = matched
+                if changed:
+                    stats["normalized"] += 1
+    return row, None, stats, src
 
 def validate_inputs(raw):
     """Validate and coerce all 19 model feature inputs against META bounds/options."""
@@ -256,45 +363,103 @@ def batch_predict():
     rows = d.get("rows")
     if not isinstance(rows, list) or len(rows) == 0:
         return jsonify(error="Provide a non-empty list of student rows"), 400
-    if len(rows) > 200:
-        return jsonify(error="Batch limit is 200 rows per upload"), 400
+    if len(rows) > 1000:
+        return jsonify(error="Batch limit is 1000 rows per request"), 400
     save_to_db = bool(d.get("save"))
+    auto_clean = d.get("auto_clean", True)
 
-    results = []
+    valid_items = []
     errors = []
+    clean_totals = {"imputed": 0, "normalized": 0, "clamped": 0, "cleaned_rows": 0}
+
     for idx, item in enumerate(rows, start=1):
         if not isinstance(item, dict):
             errors.append({"row": idx, "error": "Invalid row format"})
             continue
-        parsed_row, err = validate_inputs(item)
+        parsed_row, err, cstats, canon_src = clean_and_impute_row(item, auto_clean=bool(auto_clean))
         if err:
             errors.append({"row": idx, "name": item.get("name"), "error": err})
             continue
-        s = score(parsed_row)
-        r = risk(s)
-        top = factors(parsed_row, s)
-        student_id = None
-        name = (item.get("name") or f"Batch Student {idx}").strip()
-        email = (item.get("email") or "").strip() or None
-        if save_to_db:
-            student_id = q("INSERT INTO students(name,email) VALUES(%s,%s) RETURNING id", (name, email))
-            q("INSERT INTO predictions(student_id,score,risk,inputs) VALUES(%s,%s,%s,%s) RETURNING id", (student_id, s, r, pd.Series(parsed_row).to_json()))
-        results.append({
-            "row": idx,
-            "student_id": student_id,
-            "name": name,
-            "email": email,
-            "score": round(s, 1),
-            "risk": r,
-            "top_factor": top[0]["factor"] if top else None,
-            "top_gain": top[0]["gain"] if top else 0.0,
+        row_fixes = cstats["imputed"] + cstats["normalized"] + cstats["clamped"]
+        if row_fixes > 0:
+            clean_totals["cleaned_rows"] += 1
+        clean_totals["imputed"] += cstats["imputed"]
+        clean_totals["normalized"] += cstats["normalized"]
+        clean_totals["clamped"] += cstats["clamped"]
+
+        actual_val = None
+        raw_actual = canon_src.get("actual_score")
+        if raw_actual is not None and str(raw_actual).strip().lower() not in _MISSING_TOKENS:
+            try:
+                actual_val = float(str(raw_actual).strip())
+            except ValueError:
+                actual_val = None
+
+        valid_items.append({
+            "idx": idx,
+            "row": parsed_row,
+            "cstats": cstats,
+            "name": (str(canon_src.get("name") or "").strip()) or f"Batch Student {idx}",
+            "email": (str(canon_src.get("email") or "").strip()) or None,
+            "actual_score": actual_val,
         })
+
+    results = []
+    if valid_items:
+        preds = model.predict(pd.DataFrame([v["row"] for v in valid_items]))
+        scores = [float(min(100, max(0, p))) for p in preds]
+
+        # Batch all what-if factor candidates into a single model.predict call for speed
+        cand_rows = []
+        cand_meta = []
+        for r_idx, (v, base_s) in enumerate(zip(valid_items, scores)):
+            row_dict = v["row"]
+            for k, m in META.items():
+                if row_dict[k] != m["typical"]:
+                    cand_rows.append({**row_dict, k: m["typical"]})
+                    cand_meta.append((r_idx, k, base_s))
+
+        row_gains = [[] for _ in valid_items]
+        if cand_rows:
+            cand_preds = model.predict(pd.DataFrame(cand_rows))
+            for (r_idx, k, base_s), raw_c in zip(cand_meta, cand_preds):
+                cs = float(min(100, max(0, raw_c)))
+                gain = cs - base_s
+                if gain > 0.2:
+                    row_gains[r_idx].append({"factor": k, "gain": round(gain, 1)})
+
+        actual_errors = []
+        for r_idx, (v, s) in enumerate(zip(valid_items, scores)):
+            r = risk(s)
+            top = sorted(row_gains[r_idx], key=lambda f: -f["gain"])[:3]
+            student_id = None
+            if save_to_db:
+                student_id = q("INSERT INTO students(name,email) VALUES(%s,%s) RETURNING id", (v["name"], v["email"]))
+                q("INSERT INTO predictions(student_id,score,risk,inputs) VALUES(%s,%s,%s,%s) RETURNING id", (student_id, s, r, pd.Series(v["row"]).to_json()))
+            if v["actual_score"] is not None:
+                actual_errors.append(abs(s - v["actual_score"]))
+            results.append({
+                "row": v["idx"],
+                "student_id": student_id,
+                "name": v["name"],
+                "email": v["email"],
+                "score": round(s, 1),
+                "actual_score": round(v["actual_score"], 1) if v["actual_score"] is not None else None,
+                "risk": r,
+                "top_factor": top[0]["factor"] if top else None,
+                "top_gain": top[0]["gain"] if top else 0.0,
+                "cleaned": v["cstats"],
+            })
+        actual_mae = round(sum(actual_errors) / len(actual_errors), 2) if actual_errors else None
+    else:
+        actual_mae = None
 
     avg = round(sum(r["score"] for r in results) / len(results), 1) if results else 0.0
     return jsonify(
         results=results,
         errors=errors,
         saved=save_to_db,
+        cleaning=clean_totals,
         summary={
             "total": len(results),
             "high": sum(1 for r in results if r["risk"] == "High Risk"),
@@ -302,6 +467,7 @@ def batch_predict():
             "low": sum(1 for r in results if r["risk"] == "Low Risk"),
             "avg_score": avg,
             "error_count": len(errors),
+            "actual_mae": actual_mae,
         },
     )
 

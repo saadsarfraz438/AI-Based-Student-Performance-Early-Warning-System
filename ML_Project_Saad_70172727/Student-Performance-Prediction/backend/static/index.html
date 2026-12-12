@@ -328,12 +328,47 @@
     .kpi-card {
       background: var(--surface);
       border: 1px solid var(--border);
+      border-left: 4px solid var(--primary);
       border-radius: var(--radius);
       padding: 16px 18px;
       box-shadow: var(--shadow-sm);
       display: flex;
       flex-direction: column;
       gap: 5px;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .kpi-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+    .kpi-card.kpi-high { border-left-color: var(--high); }
+    .kpi-card.kpi-medium { border-left-color: var(--medium); }
+    .kpi-card.kpi-low { border-left-color: var(--low); }
+
+    .clean-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 15px;
+      border-radius: 12px;
+      background: var(--low-bg);
+      border: 1px solid var(--low-border);
+      color: var(--text);
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+      font-size: 13px;
+    }
+
+    .staging-banner {
+      padding: 14px 16px;
+      border-radius: 12px;
+      background: var(--primary-soft);
+      border: 1px solid var(--primary-border);
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
     }
 
     .kpi-label { font-size: 12.5px; font-weight: 600; color: var(--text-muted); }
@@ -752,6 +787,13 @@
       { name: "Hamza Malik", email: "hamza.m@uol.edu.pk", Hours_Studied: 19, Attendance: 80, Parental_Involvement: "Medium", Access_to_Resources: "Medium", Extracurricular_Activities: "Yes", Sleep_Hours: 7, Previous_Scores: 74, Motivation_Level: "Medium", Internet_Access: "Yes", Tutoring_Sessions: 1, Family_Income: "Low", Teacher_Quality: "Medium", School_Type: "Public", Peer_Influence: "Positive", Physical_Activity: 3, Learning_Disabilities: "No", Parental_Education_Level: "College", Distance_from_Home: "Moderate", Gender: "Male" },
     ];
 
+    const MESSY_DEMO_COHORT = [
+      { "Student Name": "Zainab (Messy)", "Hours Studied": "8 hrs", Attendance: "63%", Parental_Involvement: "low", Access_to_Resources: "l", Extracurricular_Activities: "n", Sleep_Hours: "", Previous_Scores: 56, Motivation_Level: "LOW", Internet_Access: "no", Tutoring_Sessions: "0", Family_Income: "LOW", Teacher_Quality: "Medum", School_Type: "pub", Peer_Influence: "Negatve", Physical_Activity: 2, Learning_Disabilities: "no", Parental_Education_Level: "hs", Distance_from_Home: "far", Gender: "f" },
+      { "Student Name": "Bilal (Missing Cells)", "Hours Studied": 16, Attendance: "75%", Parental_Involvement: "MED", Access_to_Resources: "", Extracurricular_Activities: "y", Sleep_Hours: "N/A", Previous_Scores: 66, Motivation_Level: "medum", Internet_Access: "YES", Tutoring_Sessions: 1, Family_Income: "MED", Teacher_Quality: "", School_Type: "PUBLIC", Peer_Influence: "NEU", Physical_Activity: 3, Learning_Disabilities: "No", Parental_Education_Level: "highschool", Distance_from_Home: "mod", Gender: "M" },
+      { "Student Name": "Hira (Caps & Typos)", "Hours Studied": 29, Attendance: "95%", Parental_Involvement: "HGH", Access_to_Resources: "HIGH", Extracurricular_Activities: "yes", Sleep_Hours: 8, Previous_Scores: 90, Motivation_Level: "HIGH", Internet_Access: "Y", Tutoring_Sessions: 2, Family_Income: "MEDIUM", Teacher_Quality: "high", School_Type: "PRIVTE", Peer_Influence: "Positve", Physical_Activity: 4, Learning_Disabilities: "No", Parental_Education_Level: "postgrad", Distance_from_Home: "near", Gender: "fem" },
+      { "Student Name": "Usman (Outlier Clamp)", "Hours Studied": 12, Attendance: 120, Parental_Involvement: "LOW", Access_to_Resources: "med", Extracurricular_Activities: "0", Sleep_Hours: 6, Previous_Scores: 58, Motivation_Level: "LOW", Internet_Access: "1", Tutoring_Sessions: 0, Family_Income: "low", Teacher_Quality: "low", School_Type: "Public", Peer_Influence: "neutral", Physical_Activity: 2, Learning_Disabilities: "yes", Parental_Education_Level: "", Distance_from_Home: "", Gender: "male" },
+    ];
+
     const formatLabel = (key) => key.replaceAll("_", " ");
     const riskKey = (risk) => (risk ? risk.split(" ")[0] : "None");
     const initials = (name) =>
@@ -1040,7 +1082,12 @@
       const [riskFilter, setRiskFilter] = useState("All");
       const [sortBy, setSortBy] = useState({ col: "id", dir: "asc" });
       const [batchSave, setBatchSave] = useState(false);
+      const [autoClean, setAutoClean] = useState(true);
       const [batchLoading, setBatchLoading] = useState(false);
+      const [batchProgress, setBatchProgress] = useState("");
+      const [pendingCsv, setPendingCsv] = useState(null);
+      const [batchFilter, setBatchFilter] = useState("All");
+      const [batchSearch, setBatchSearch] = useState("");
       const [batchOut, setBatchOut] = useState(null);
       const [editingMemberId, setEditingMemberId] = useState(null);
       const [memberDraft, setMemberDraft] = useState({ name: "", role: "", email: "", avatar_color: "#4f46e5" });
@@ -1339,13 +1386,60 @@
       };
 
       const runBatch = async (rows) => {
-        setErr(""); setNotice(""); setBatchLoading(true);
+        setErr(""); setNotice(""); setBatchLoading(true); setPendingCsv(null);
+        const CHUNK = 500;
+        const allResults = [];
+        const allErrors = [];
+        const cleanTotals = { imputed: 0, normalized: 0, clamped: 0, cleaned_rows: 0 };
+        let actualAbsSum = 0;
+        let actualCount = 0;
+
         try {
-          const res = await api("/api/batch_predict", { rows, save: batchSave });
-          setBatchOut(res);
+          const totalChunks = Math.ceil(rows.length / CHUNK);
+          for (let i = 0; i < rows.length; i += CHUNK) {
+            const chunkIdx = Math.floor(i / CHUNK) + 1;
+            setBatchProgress(totalChunks > 1 ? `Scoring chunk ${chunkIdx}/${totalChunks}…` : "Cleaning & scoring…");
+            const slice = rows.slice(i, i + CHUNK);
+            const res = await api("/api/batch_predict", { rows: slice, save: batchSave, auto_clean: autoClean });
+            res.results.forEach((r) => {
+              const adjustedRow = i + r.row;
+              if (typeof r.actual_score === "number") {
+                actualAbsSum += Math.abs(r.score - r.actual_score);
+                actualCount += 1;
+              }
+              allResults.push({ ...r, row: adjustedRow });
+            });
+            res.errors.forEach((e) => allErrors.push({ ...e, row: i + e.row }));
+            if (res.cleaning) {
+              cleanTotals.imputed += res.cleaning.imputed || 0;
+              cleanTotals.normalized += res.cleaning.normalized || 0;
+              cleanTotals.clamped += res.cleaning.clamped || 0;
+              cleanTotals.cleaned_rows += res.cleaning.cleaned_rows || 0;
+            }
+          }
+          const avg = allResults.length
+            ? Number((allResults.reduce((acc, r) => acc + r.score, 0) / allResults.length).toFixed(1))
+            : 0;
+          setBatchOut({
+            results: allResults,
+            errors: allErrors,
+            saved: batchSave,
+            cleaning: cleanTotals,
+            summary: {
+              total: allResults.length,
+              high: allResults.filter((r) => r.risk === "High Risk").length,
+              medium: allResults.filter((r) => r.risk === "Medium Risk").length,
+              low: allResults.filter((r) => r.risk === "Low Risk").length,
+              avg_score: avg,
+              error_count: allErrors.length,
+              actual_mae: actualCount ? Number((actualAbsSum / actualCount).toFixed(2)) : null,
+            },
+          });
           if (batchSave) await loadStudents();
-          setNotice(`Batch scored ${res.summary.total} students${batchSave ? " and saved to database" : ""}.`);
-        } catch (ex) { setErr(ex.message); } finally { setBatchLoading(false); }
+          setNotice(
+            `Batch scored ${allResults.length} students${cleanTotals.cleaned_rows ? ` (${cleanTotals.cleaned_rows} rows auto-cleaned)` : ""}${batchSave ? " and saved to database" : ""}.`
+          );
+        } catch (ex) { setErr(ex.message); } finally { setBatchLoading(false); setBatchProgress(""); }
       };
 
       const handleCsvUpload = (e) => {
@@ -1358,7 +1452,11 @@
             setErr("CSV appears empty or invalid. Download the CSV template to check column names.");
             return;
           }
-          runBatch(parsed);
+          if (parsed.length > 200) {
+            setPendingCsv({ name: file.name, rows: parsed, columns: Object.keys(parsed[0] || {}) });
+          } else {
+            runBatch(parsed);
+          }
         };
         reader.readAsText(file);
         e.target.value = "";
@@ -2108,8 +2206,10 @@
                   <div className="card">
                     <div className="card-header">
                       <div>
-                        <h2 className="card-title">Batch Cohort Screening (CSV Upload)</h2>
-                        <p className="card-subtitle">Screen up to 200 students in one pass, inspect risk distribution, and optionally import into PostgreSQL</p>
+                        <h2 className="card-title">Batch Cohort Screening &amp; Auto-Cleaner (CSV Upload)</h2>
+                        <p className="card-subtitle">
+                          Automatically cleans messy CSV headers, uppercase/lowercase typos, missing letters, and blank cells using training typical values before ML prediction
+                        </p>
                       </div>
                       <button type="button" className="btn btn-secondary btn-sm" onClick={downloadCsvTemplate}>
                         Download CSV Template
@@ -2118,36 +2218,103 @@
 
                     <div className="dropzone">
                       <p style={{ margin: "0 0 12px", fontWeight: 600 }}>
-                        Upload a CSV file containing student rows (19 model features + optional <code>name</code>, <code>email</code>)
+                        Upload any student CSV (supports Kaggle <code>StudentPerformanceFactors.csv</code>, messy casing, or missing cells)
                       </p>
-                      <div style={{ display: "flex", justifyContent: "center", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
+                      <div style={{ display: "flex", justifyContent: "center", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
                         <label className="btn btn-primary" style={{ cursor: "pointer" }}>
-                          {batchLoading ? "Scoring Batch…" : "Choose CSV File"}
+                          {batchLoading ? (batchProgress || "Scoring Batch…") : "Choose CSV File"}
                           <input type="file" accept=".csv,text/csv" onChange={handleCsvUpload} style={{ display: "none" }} disabled={batchLoading} />
                         </label>
                         <button type="button" className="btn btn-secondary" onClick={() => runBatch(DEMO_COHORT)} disabled={batchLoading}>
                           Run Demo Cohort (6 Students)
                         </button>
+                        <button type="button" className="btn btn-secondary" onClick={() => runBatch(MESSY_DEMO_COHORT)} disabled={batchLoading} title="Tests uppercase, typos, % symbols, and missing cells">
+                          Test Auto-Cleaner (Messy CSV)
+                        </button>
                       </div>
-                      <div style={{ marginTop: 14 }}>
-                        <label className="switch-label" style={{ justifyContent: "center" }}>
+                      <div style={{ marginTop: 14, display: "flex", justifyContent: "center", gap: 20, flexWrap: "wrap" }}>
+                        <label className="switch-label">
+                          <input type="checkbox" checked={autoClean} onChange={(e) => setAutoClean(e.target.checked)} />
+                          Auto-Clean &amp; Impute Missing/Messy Values (Recommended)
+                        </label>
+                        <label className="switch-label">
                           <input type="checkbox" checked={batchSave} onChange={(e) => setBatchSave(e.target.checked)} />
                           Import &amp; save scored students + predictions into PostgreSQL
                         </label>
                       </div>
                     </div>
 
+                    {pendingCsv && (
+                      <div className="staging-banner">
+                        <div>
+                          <strong>Loaded "{pendingCsv.name}" — {pendingCsv.rows.length} rows detected</strong>
+                          <div style={{ fontSize: 12.5, color: "var(--text-secondary)", marginTop: 2 }}>
+                            Columns: {pendingCsv.columns.slice(0, 8).join(", ")}{pendingCsv.columns.length > 8 ? ` +${pendingCsv.columns.length - 8} more` : ""}
+                          </div>
+                        </div>
+                        <div className="row-actions">
+                          <button type="button" className="btn btn-primary btn-sm" onClick={() => runBatch(pendingCsv.rows.slice(0, 200))} disabled={batchLoading}>
+                            Score First 200
+                          </button>
+                          <button type="button" className="btn btn-secondary btn-sm" onClick={() => runBatch(pendingCsv.rows.slice(0, 1000))} disabled={batchLoading}>
+                            Score First 1,000
+                          </button>
+                          <button type="button" className="btn btn-secondary btn-sm" onClick={() => runBatch(pendingCsv.rows)} disabled={batchLoading}>
+                            Score All {pendingCsv.rows.length} Rows
+                          </button>
+                          <button type="button" className="btn btn-danger btn-sm" onClick={() => setPendingCsv(null)}>Cancel</button>
+                        </div>
+                      </div>
+                    )}
+
                     {batchOut && (
                       <div>
+                        {batchOut.cleaning && (batchOut.cleaning.cleaned_rows > 0 || batchOut.cleaning.imputed > 0 || batchOut.cleaning.normalized > 0) && (
+                          <div className="clean-banner">
+                            <div>
+                              <strong>Auto-Clean Summary:</strong> Cleaned <strong>{batchOut.cleaning.cleaned_rows}</strong> rows automatically —{" "}
+                              <strong>{batchOut.cleaning.normalized}</strong> casing/typo values normalized,{" "}
+                              <strong>{batchOut.cleaning.imputed}</strong> missing cells imputed with training baselines,{" "}
+                              <strong>{batchOut.cleaning.clamped}</strong> out-of-range numbers clamped.
+                            </div>
+                            <span className="badge badge-Low"><span className="dot" />Zero rows lost to formatting</span>
+                          </div>
+                        )}
+
                         <div className="kpi-grid" style={{ marginBottom: 16 }}>
-                          <div className="kpi-card"><div className="kpi-label">Batch Scored</div><div className="kpi-value">{batchOut.summary.total}</div><div className="kpi-sub">Avg score: {batchOut.summary.avg_score}</div></div>
+                          <div className="kpi-card">
+                            <div className="kpi-label">Batch Scored</div>
+                            <div className="kpi-value">{batchOut.summary.total}</div>
+                            <div className="kpi-sub">
+                              Avg predicted: {batchOut.summary.avg_score}
+                              {batchOut.summary.actual_mae !== null ? ` · Batch MAE: ${batchOut.summary.actual_mae}` : ""}
+                            </div>
+                          </div>
                           <div className="kpi-card kpi-high"><div className="kpi-label">High Risk</div><div className="kpi-value">{batchOut.summary.high}</div><div className="kpi-sub">Needs intervention</div></div>
                           <div className="kpi-card kpi-medium"><div className="kpi-label">Medium Risk</div><div className="kpi-value">{batchOut.summary.medium}</div><div className="kpi-sub">Monitor closely</div></div>
-                          <div className="kpi-card kpi-low"><div className="kpi-label">Low Risk</div><div className="kpi-value">{batchOut.summary.low}</div><div className="kpi-sub">{batchOut.summary.error_count} row errors</div></div>
+                          <div className="kpi-card kpi-low"><div className="kpi-label">Low Risk</div><div className="kpi-value">{batchOut.summary.low}</div><div className="kpi-sub">{batchOut.summary.error_count} rejected rows</div></div>
+                        </div>
+
+                        <div className="grid-2" style={{ marginBottom: 16 }}>
+                          <div className="card" style={{ marginBottom: 0 }}>
+                            <div className="card-header"><div><h3 className="card-title">Batch Risk Distribution</h3><p className="card-subtitle">Risk breakdown of uploaded dataset</p></div></div>
+                            <RiskBarChart counts={{ "High Risk": batchOut.summary.high, "Medium Risk": batchOut.summary.medium, "Low Risk": batchOut.summary.low }} theme={theme} />
+                          </div>
+                          <div className="card" style={{ marginBottom: 0 }}>
+                            <div className="card-header"><div><h3 className="card-title">Batch Score Bands</h3><p className="card-subtitle">Predicted score distribution across {batchOut.summary.total} rows</p></div></div>
+                            <ScoreHistogramChart students={batchOut.results} theme={theme} />
+                          </div>
                         </div>
 
                         <div className="toolbar">
-                          <h3 className="card-title">Batch Screening Results {batchOut.saved ? "(Saved to DB)" : "(Preview Mode)"}</h3>
+                          <div className="search-box">
+                            <input placeholder="Filter batch results by name…" value={batchSearch} onChange={(e) => setBatchSearch(e.target.value)} />
+                          </div>
+                          <div className="filter-pills">
+                            {["All", "High Risk", "Medium Risk", "Low Risk"].map((rf) => (
+                              <button key={rf} type="button" className={`filter-pill ${batchFilter === rf ? "active" : ""}`} onClick={() => setBatchFilter(rf)}>{rf}</button>
+                            ))}
+                          </div>
                           <button type="button" className="btn btn-secondary btn-sm" onClick={downloadBatchResults}>
                             Download Scored CSV
                           </button>
@@ -2162,25 +2329,64 @@
                           </div>
                         )}
 
-                        <div className="table-wrap">
-                          <table>
-                            <thead><tr><th>Row</th><th>Student</th><th>Predicted Score</th><th>Risk</th><th>Top Improvement Factor</th></tr></thead>
-                            <tbody>
-                              {batchOut.results.map((r) => (
-                                <tr key={r.row}>
-                                  <td>#{r.row}</td>
-                                  <td>
-                                    <strong>{r.name}</strong>
-                                    {r.email && <div style={{ fontSize: 12, color: "var(--text-muted)" }}>{r.email}</div>}
-                                  </td>
-                                  <td><strong>{r.score}</strong></td>
-                                  <td><RiskBadge risk={r.risk} /></td>
-                                  <td>{r.top_factor ? `${formatLabel(r.top_factor)} (+${r.top_gain} pts)` : "All factors at/above typical"}</td>
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                        </div>
+                        {(() => {
+                          const bq = batchSearch.trim().toLowerCase();
+                          const shown = batchOut.results.filter((r) => {
+                            const okR = batchFilter === "All" || r.risk === batchFilter;
+                            const okQ = !bq || `${r.row} ${r.name} ${r.email || ""}`.toLowerCase().includes(bq);
+                            return okR && okQ;
+                          });
+                          const hasActual = batchOut.results.some((r) => r.actual_score !== null && r.actual_score !== undefined);
+                          return (
+                            <div>
+                              <p style={{ fontSize: 12.5, color: "var(--text-muted)", margin: "0 0 8px" }}>
+                                Showing {Math.min(shown.length, 200)} of {shown.length} matching rows {batchOut.saved ? "(Saved to PostgreSQL)" : "(Preview Mode)"}
+                              </p>
+                              <div className="table-wrap" style={{ maxHeight: 460, overflowY: "auto" }}>
+                                <table>
+                                  <thead>
+                                    <tr>
+                                      <th>Row</th>
+                                      <th>Student</th>
+                                      <th>Predicted</th>
+                                      {hasActual && <th>Actual</th>}
+                                      <th>Risk</th>
+                                      <th>Data Cleaning</th>
+                                      <th>Top Improvement Factor</th>
+                                    </tr>
+                                  </thead>
+                                  <tbody>
+                                    {shown.slice(0, 200).map((r) => {
+                                      const fixes = (r.cleaned?.imputed || 0) + (r.cleaned?.normalized || 0) + (r.cleaned?.clamped || 0);
+                                      return (
+                                        <tr key={r.row}>
+                                          <td>#{r.row}</td>
+                                          <td>
+                                            <strong>{r.name}</strong>
+                                            {r.email && <div style={{ fontSize: 12, color: "var(--text-muted)" }}>{r.email}</div>}
+                                          </td>
+                                          <td><strong>{r.score}</strong></td>
+                                          {hasActual && <td>{r.actual_score ?? "—"}</td>}
+                                          <td><RiskBadge risk={r.risk} /></td>
+                                          <td>
+                                            {fixes > 0 ? (
+                                              <span className="badge badge-Info" title={`Normalized: ${r.cleaned.normalized}, Imputed: ${r.cleaned.imputed}, Clamped: ${r.cleaned.clamped}`}>
+                                                {fixes} fixed
+                                              </span>
+                                            ) : (
+                                              <span className="badge badge-None">Clean</span>
+                                            )}
+                                          </td>
+                                          <td>{r.top_factor ? `${formatLabel(r.top_factor)} (+${r.top_gain} pts)` : "All factors at/above typical"}</td>
+                                        </tr>
+                                      );
+                                    })}
+                                  </tbody>
+                                </table>
+                              </div>
+                            </div>
+                          );
+                        })()}
                       </div>
                     )}
                   </div>
