@@ -39,6 +39,18 @@ def q(sql, args=()):
 
 q("CREATE TABLE IF NOT EXISTS students(id SERIAL PRIMARY KEY, name VARCHAR(100) NOT NULL, email VARCHAR(120))")
 q("CREATE TABLE IF NOT EXISTS predictions(id SERIAL PRIMARY KEY, student_id INTEGER NOT NULL, score REAL, risk VARCHAR(20), inputs JSONB, created TIMESTAMP DEFAULT CURRENT_TIMESTAMP, FOREIGN KEY(student_id) REFERENCES students(id) ON DELETE CASCADE)")
+q("CREATE TABLE IF NOT EXISTS team_members(id SERIAL PRIMARY KEY, name VARCHAR(80) NOT NULL, role VARCHAR(80) NOT NULL, email VARCHAR(120), avatar_color VARCHAR(20) DEFAULT '#4f46e5')")
+q("CREATE TABLE IF NOT EXISTS interventions(id SERIAL PRIMARY KEY, student_id INTEGER NOT NULL REFERENCES students(id) ON DELETE CASCADE, member_id INTEGER REFERENCES team_members(id) ON DELETE SET NULL, assignee_name VARCHAR(80) NOT NULL, action_type VARCHAR(60) NOT NULL, priority VARCHAR(20) DEFAULT 'Medium', status VARCHAR(24) DEFAULT 'Open', note TEXT NOT NULL, due_date VARCHAR(20), created TIMESTAMP DEFAULT CURRENT_TIMESTAMP)")
+
+_tm_count = q("SELECT COUNT(*) AS c FROM team_members")
+if _tm_count and _tm_count[0].get("c", 0) == 0:
+    for _name, _role, _color in [
+        ("Member 1 (Coordinator)", "Lead Academic Advisor", "#4f46e5"),
+        ("Member 2 (Mentor)", "Student Success Mentor", "#0ea5e9"),
+        ("Member 3 (Analyst)", "ML & Data Analyst", "#10b981"),
+        ("Member 4 (Counselor)", "Intervention Specialist", "#f59e0b"),
+    ]:
+        q("INSERT INTO team_members(name,role,avatar_color) VALUES(%s,%s,%s)", (_name, _role, _color))
 
 def score(row):
     return float(min(100, max(0, model.predict(pd.DataFrame([row]))[0])))
@@ -100,11 +112,14 @@ def students():
     return jsonify(q("""
         SELECT s.*, p.score, p.risk,
                TO_CHAR(p.created, 'DD Mon HH24:MI') AS last_assessed,
-               COALESCE(cnt.prediction_count, 0) AS prediction_count
+               COALESCE(cnt.prediction_count, 0) AS prediction_count,
+               COALESCE(iv.open_interventions, 0) AS open_interventions
         FROM students s
         LEFT JOIN predictions p ON p.id=(SELECT MAX(id) FROM predictions WHERE student_id=s.id)
         LEFT JOIN (SELECT student_id, COUNT(*)::int AS prediction_count FROM predictions GROUP BY student_id) cnt
                ON cnt.student_id=s.id
+        LEFT JOIN (SELECT student_id, COUNT(*)::int AS open_interventions FROM interventions WHERE status != 'Resolved' GROUP BY student_id) iv
+               ON iv.student_id=s.id
         ORDER BY s.id
     """))
 
@@ -156,5 +171,245 @@ def delete_prediction(pid):
     if not deleted:
         return jsonify(error="Prediction not found"), 404
     return jsonify(deleted=deleted)
+
+@app.post("/api/goal_seek")
+def goal_seek():
+    d = request.get_json() or {}
+    row, err = validate_inputs(d.get("inputs"))
+    if err:
+        return jsonify(error=err), 400
+    try:
+        target = float(d.get("target_score", 70))
+    except (TypeError, ValueError):
+        return jsonify(error="target_score must be a number"), 400
+    target = min(100.0, max(0.0, target))
+    base = score(row)
+    if base >= target:
+        return jsonify(
+            current_score=round(base, 1),
+            target_score=round(target, 1),
+            gap=0.0,
+            projected_score=round(base, 1),
+            reaches_target=True,
+            steps=[],
+        )
+
+    candidates = []
+    controllable_num = {
+        "Attendance": min(META["Attendance"]["max"], row["Attendance"] + 15),
+        "Hours_Studied": min(META["Hours_Studied"]["max"], row["Hours_Studied"] + 10),
+        "Tutoring_Sessions": min(META["Tutoring_Sessions"]["max"], row["Tutoring_Sessions"] + 2),
+        "Sleep_Hours": max(row["Sleep_Hours"], 8.0),
+    }
+    for k, proposed in controllable_num.items():
+        if proposed > row[k]:
+            candidates.append((k, proposed))
+    for k, best in [
+        ("Access_to_Resources", "High"),
+        ("Parental_Involvement", "High"),
+        ("Motivation_Level", "High"),
+        ("Teacher_Quality", "High"),
+        ("Internet_Access", "Yes"),
+    ]:
+        if k in META and row.get(k) != best and best in META[k]["options"]:
+            candidates.append((k, best))
+
+    working = dict(row)
+    cur = base
+    steps = []
+    remaining = list(candidates)
+    while cur < target and remaining and len(steps) < 5:
+        best_choice = None
+        best_gain = 0.0
+        for k, val in remaining:
+            ns = score({**working, k: val})
+            g = ns - cur
+            if g > best_gain:
+                best_gain = g
+                best_choice = (k, val, ns)
+        if not best_choice or best_gain <= 0.1:
+            break
+        k, val, ns = best_choice
+        steps.append({
+            "factor": k,
+            "from_value": working[k],
+            "to_value": val,
+            "gain": round(ns - cur, 1),
+            "new_score": round(ns, 1),
+        })
+        working[k] = val
+        cur = ns
+        remaining = [(rk, rv) for rk, rv in remaining if rk != k]
+
+    return jsonify(
+        current_score=round(base, 1),
+        target_score=round(target, 1),
+        gap=round(max(0.0, target - base), 1),
+        projected_score=round(cur, 1),
+        reaches_target=cur >= target,
+        steps=steps,
+    )
+
+@app.post("/api/batch_predict")
+def batch_predict():
+    d = request.get_json() or {}
+    rows = d.get("rows")
+    if not isinstance(rows, list) or len(rows) == 0:
+        return jsonify(error="Provide a non-empty list of student rows"), 400
+    if len(rows) > 200:
+        return jsonify(error="Batch limit is 200 rows per upload"), 400
+    save_to_db = bool(d.get("save"))
+
+    results = []
+    errors = []
+    for idx, item in enumerate(rows, start=1):
+        if not isinstance(item, dict):
+            errors.append({"row": idx, "error": "Invalid row format"})
+            continue
+        parsed_row, err = validate_inputs(item)
+        if err:
+            errors.append({"row": idx, "name": item.get("name"), "error": err})
+            continue
+        s = score(parsed_row)
+        r = risk(s)
+        top = factors(parsed_row, s)
+        student_id = None
+        name = (item.get("name") or f"Batch Student {idx}").strip()
+        email = (item.get("email") or "").strip() or None
+        if save_to_db:
+            student_id = q("INSERT INTO students(name,email) VALUES(%s,%s) RETURNING id", (name, email))
+            q("INSERT INTO predictions(student_id,score,risk,inputs) VALUES(%s,%s,%s,%s) RETURNING id", (student_id, s, r, pd.Series(parsed_row).to_json()))
+        results.append({
+            "row": idx,
+            "student_id": student_id,
+            "name": name,
+            "email": email,
+            "score": round(s, 1),
+            "risk": r,
+            "top_factor": top[0]["factor"] if top else None,
+            "top_gain": top[0]["gain"] if top else 0.0,
+        })
+
+    avg = round(sum(r["score"] for r in results) / len(results), 1) if results else 0.0
+    return jsonify(
+        results=results,
+        errors=errors,
+        saved=save_to_db,
+        summary={
+            "total": len(results),
+            "high": sum(1 for r in results if r["risk"] == "High Risk"),
+            "medium": sum(1 for r in results if r["risk"] == "Medium Risk"),
+            "low": sum(1 for r in results if r["risk"] == "Low Risk"),
+            "avg_score": avg,
+            "error_count": len(errors),
+        },
+    )
+
+@app.route("/api/team", methods=["GET", "POST"])
+def team():
+    if request.method == "POST":
+        d = request.get_json() or {}
+        name = (d.get("name") or "").strip()
+        role = (d.get("role") or "").strip()
+        if not name or not role:
+            return jsonify(error="Member name and role are required"), 400
+        email = (d.get("email") or "").strip() or None
+        color = (d.get("avatar_color") or "#4f46e5").strip()
+        mid = q("INSERT INTO team_members(name,role,email,avatar_color) VALUES(%s,%s,%s,%s) RETURNING id", (name, role, email, color))
+        return jsonify(id=mid)
+    return jsonify(q("""
+        SELECT tm.*,
+               COALESCE(iv.assigned_count, 0) AS assigned_count,
+               COALESCE(iv.open_count, 0) AS open_count
+        FROM team_members tm
+        LEFT JOIN (
+            SELECT member_id,
+                   COUNT(*)::int AS assigned_count,
+                   SUM(CASE WHEN status != 'Resolved' THEN 1 ELSE 0 END)::int AS open_count
+            FROM interventions
+            GROUP BY member_id
+        ) iv ON iv.member_id = tm.id
+        ORDER BY tm.id
+    """))
+
+@app.route("/api/team/<int:mid>", methods=["PUT", "DELETE"])
+def team_member_detail(mid):
+    if request.method == "DELETE":
+        deleted = q("DELETE FROM team_members WHERE id=%s RETURNING id", (mid,))
+        if not deleted:
+            return jsonify(error="Team member not found"), 404
+        return jsonify(deleted=deleted)
+    d = request.get_json() or {}
+    name = (d.get("name") or "").strip()
+    role = (d.get("role") or "").strip()
+    if not name or not role:
+        return jsonify(error="Member name and role are required"), 400
+    email = (d.get("email") or "").strip() or None
+    color = (d.get("avatar_color") or "#4f46e5").strip()
+    updated = q("UPDATE team_members SET name=%s, role=%s, email=%s, avatar_color=%s WHERE id=%s RETURNING id", (name, role, email, color, mid))
+    if not updated:
+        return jsonify(error="Team member not found"), 404
+    return jsonify(id=updated)
+
+@app.route("/api/interventions", methods=["GET", "POST"])
+def interventions():
+    if request.method == "POST":
+        d = request.get_json() or {}
+        sid = d.get("student_id")
+        if not q("SELECT id FROM students WHERE id=%s", (sid,)):
+            return jsonify(error="Select a valid registered student"), 400
+        note = (d.get("note") or "").strip()
+        action_type = (d.get("action_type") or "").strip()
+        assignee_name = (d.get("assignee_name") or "").strip()
+        if not note or not action_type or not assignee_name:
+            return jsonify(error="Action type, assignee, and note are required"), 400
+        member_id = d.get("member_id") or None
+        priority = d.get("priority") or "Medium"
+        status = d.get("status") or "Open"
+        due_date = (d.get("due_date") or "").strip() or None
+        iid = q(
+            "INSERT INTO interventions(student_id,member_id,assignee_name,action_type,priority,status,note,due_date) VALUES(%s,%s,%s,%s,%s,%s,%s,%s) RETURNING id",
+            (sid, member_id, assignee_name, action_type, priority, status, note, due_date),
+        )
+        return jsonify(id=iid)
+
+    sid = request.args.get("student_id", type=int)
+    sql = """
+        SELECT i.*, s.name AS student_name, p.score AS latest_score, p.risk AS latest_risk,
+               TO_CHAR(i.created, 'DD Mon HH24:MI') AS created_at
+        FROM interventions i
+        JOIN students s ON s.id = i.student_id
+        LEFT JOIN predictions p ON p.id = (SELECT MAX(id) FROM predictions WHERE student_id = s.id)
+    """
+    args = ()
+    if sid:
+        sql += " WHERE i.student_id = %s"
+        args = (sid,)
+    sql += " ORDER BY i.id DESC"
+    return jsonify(q(sql, args))
+
+@app.route("/api/interventions/<int:iid>", methods=["PUT", "DELETE"])
+def intervention_detail(iid):
+    if request.method == "DELETE":
+        deleted = q("DELETE FROM interventions WHERE id=%s RETURNING id", (iid,))
+        if not deleted:
+            return jsonify(error="Intervention not found"), 404
+        return jsonify(deleted=deleted)
+    d = request.get_json() or {}
+    status = d.get("status") or "Open"
+    priority = d.get("priority") or "Medium"
+    assignee_name = (d.get("assignee_name") or "").strip()
+    note = (d.get("note") or "").strip()
+    if not assignee_name or not note:
+        return jsonify(error="Assignee and note are required"), 400
+    member_id = d.get("member_id") or None
+    due_date = (d.get("due_date") or "").strip() or None
+    updated = q(
+        "UPDATE interventions SET status=%s, priority=%s, assignee_name=%s, member_id=%s, note=%s, due_date=%s WHERE id=%s RETURNING id",
+        (status, priority, assignee_name, member_id, note, due_date, iid),
+    )
+    if not updated:
+        return jsonify(error="Intervention not found"), 404
+    return jsonify(id=updated)
 
 if __name__ == "__main__": app.run(host="0.0.0.0", port=int(os.getenv("PORT", "5000")))
