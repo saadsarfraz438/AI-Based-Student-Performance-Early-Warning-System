@@ -148,7 +148,7 @@ Never commit `.env` files or database passwords to GitHub.
 
 ## Free Deployment with Render and Neon
 
-This repository is linked to Neon project `shiny-poetry-97360849` in organization `org-old-flower-85347897`. Neon configuration is stored in `neon.ts`; local credentials are stored in the ignored `.env.local` file.
+Neon configuration is stored in `neon.ts`; local credentials are stored in the ignored `.env.local` file.
 
 ### 1. Create a Neon PostgreSQL database
 
