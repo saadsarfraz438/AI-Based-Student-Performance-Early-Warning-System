@@ -1,34 +1,1788 @@
-<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Student Early Warning System</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.26.4/babel.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
-<style>body{font-family:system-ui;margin:0;background:#f1f5f9;color:#0f172a}main{max-width:1000px;margin:auto;padding:16px}.c{background:#fff;border-radius:10px;padding:16px;margin:12px 0;overflow:auto}
-.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}input,select,button{width:100%;padding:8px;box-sizing:border-box}button{background:#1d4ed8;color:#fff;border:0;border-radius:6px;cursor:pointer}
-table{width:100%;border-collapse:collapse}td,th{padding:8px;border-bottom:1px solid #e2e8f0;text-align:left}.High{color:#dc2626}.Medium{color:#d97706}.Low{color:#16a34a}</style>
-<div id="root"></div>
-<script type="text/babel">
-const {useState,useEffect,useRef}=React;
-const api=async(u,body)=>{const r=await fetch(u,body&&{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});const d=await r.json();if(!r.ok)throw Error(d.error);return d};
-const Risk=({r})=><b className={r?.split(" ")[0]}>{r||"Not assessed"}</b>;
-function Plot({type,labels,data,colors}){const ref=useRef();useEffect(()=>{const c=new Chart(ref.current,{type,data:{labels,datasets:[{label:"Predicted score",data,backgroundColor:colors}]},options:{maintainAspectRatio:false}});return()=>c.destroy()},[JSON.stringify([labels,data])]);return <div style={{height:260}}><canvas ref={ref}/></div>}
-function App(){
- const [meta,setMeta]=useState(),[list,setList]=useState([]),[sid,setSid]=useState(""),[inp,setInp]=useState({}),[out,setOut]=useState(),[hist,setHist]=useState([]),[s,setS]=useState({name:"",email:""}),[find,setFind]=useState(""),[err,setErr]=useState("");
- const load=()=>api("/api/students").then(setList);
- const run=f=>async()=>{setErr("");try{await f()}catch(e){setErr(e.message)}};
- useEffect(()=>{run(async()=>{const m=await api("/api/meta");setMeta(m);setInp(Object.fromEntries(Object.entries(m.features).map(([k,v])=>[k,v.typical])));await load()})()},[]);
- useEffect(()=>{setOut();setHist([]);if(sid)api("/api/history/"+sid).then(setHist)},[sid]);
- if(!meta)return <main>{err||"Loading…"}</main>;
- const names=["High Risk","Medium Risk","Low Risk"],attention=list.filter(x=>x.risk&&x.risk!=="Low Risk").sort((a,b)=>a.score-b.score);
- const rows=a=><table><tbody><tr><th>ID</th><th>Name</th><th>Email</th><th>Score</th><th>Risk</th></tr>{a.map(x=><tr key={x.id} onClick={()=>setSid(String(x.id))}><td>{x.id}</td><td>{x.name}</td><td>{x.email}</td><td>{x.score?.toFixed(1)}</td><td><Risk r={x.risk}/></td></tr>)}</tbody></table>;
- return <main><h1>Student Performance Early Warning System</h1><p>Model: {meta.model}. A screening aid; it does not replace a teacher’s judgment.</p>{err&&<p className="High">{err}</p>}
- <div className="c"><h3>Dashboard: {list.length} students</h3><Plot type="bar" labels={names} data={names.map(n=>list.filter(x=>x.risk===n).length)} colors={["#dc2626","#d97706","#16a34a"]}/><h4>Students requiring attention</h4>{rows(attention)}</div>
- <div className="c"><h3>Add student</h3><div className="g"><input placeholder="Name" value={s.name} onChange={e=>setS({...s,name:e.target.value})}/><input placeholder="Email" value={s.email} onChange={e=>setS({...s,email:e.target.value})}/><button onClick={run(async()=>{const r=await api("/api/students",s);setS({name:"",email:""});await load();setSid(String(r.id))})}>Save</button></div>
- <h3>Students</h3><input placeholder="Search by name, email or ID" value={find} onChange={e=>setFind(e.target.value)}/>{rows(list.filter(x=>`${x.id} ${x.name} ${x.email}`.toLowerCase().includes(find.toLowerCase())))}</div>
- <div className="c"><h3>Predict performance</h3><select value={sid} onChange={e=>setSid(e.target.value)}><option value="">Select student</option>{list.map(x=><option key={x.id} value={x.id}>{x.id} - {x.name}</option>)}</select>
- <div className="g">{Object.entries(meta.features).map(([k,f])=><label key={k}>{k.replaceAll("_"," ")}{f.type==="num"?<input type="number" min={f.min} max={f.max} value={inp[k]} onChange={e=>setInp({...inp,[k]:e.target.value})}/>:<select value={inp[k]} onChange={e=>setInp({...inp,[k]:e.target.value})}>{f.options.map(o=><option key={o}>{o}</option>)}</select>}</label>)}</div>
- <p><button onClick={run(async()=>{setOut(await api("/api/predict",{student_id:sid,inputs:inp}));setHist(await api("/api/history/"+sid));await load()})}>Predict</button></p>
- {out&&<div><h2>{out.score} — <Risk r={out.risk}/></h2><p>Major risk factors: {out.factors.map(f=>`${f.factor.replaceAll("_"," ")} (+${f.gain} if typical)`).join(", ")||"none below typical"}</p></div>}
- {hist.length>0&&<><h4>History and trend</h4><Plot type="line" labels={hist.map(h=>h.date)} data={hist.map(h=>h.score)}/></>}</div></main>}
-ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
-</script>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Student Performance Early Warning System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.26.4/babel.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-muted: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --primary-soft: #eef2ff;
+      --high: #dc2626;
+      --high-bg: #fef2f2;
+      --high-border: #fecaca;
+      --medium: #d97706;
+      --medium-bg: #fffbeb;
+      --medium-border: #fde68a;
+      --low: #16a34a;
+      --low-bg: #f0fdf4;
+      --low-border: #bbf7d0;
+      --radius: 14px;
+      --radius-sm: 10px;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 4px 16px rgba(15, 23, 42, 0.06);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Top Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #4f46e5, #2563eb);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 16px;
+      box-shadow: 0 4px 10px rgba(79, 70, 229, 0.25);
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      color: var(--text);
+    }
+
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    .header-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--surface-muted);
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+    }
+
+    .pill.model {
+      background: var(--primary-soft);
+      color: var(--primary);
+      border-color: #c7d2fe;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    /* Main Container */
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px 20px 48px;
+    }
+
+    /* Disclaimer Banner */
+    .disclaimer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e40af;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    /* Navigation Tabs */
+    .tabs {
+      display: inline-flex;
+      background: var(--surface);
+      padding: 4px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 20px;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      border: 0;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      padding: 8px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn:hover {
+      background: var(--surface-muted);
+      color: var(--text);
+    }
+
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+      box-shadow: 0 2px 6px rgba(79, 70, 229, 0.28);
+    }
+
+    .tab-count {
+      font-size: 11px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.08);
+    }
+
+    .tab-btn.active .tab-count {
+      background: rgba(255, 255, 255, 0.22);
+      color: #fff;
+    }
+
+    /* Alerts */
+    .alert {
+      padding: 12px 16px;
+      border-radius: var(--radius-sm);
+      font-size: 13.5px;
+      font-weight: 500;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .alert-error {
+      background: var(--high-bg);
+      color: #991b1b;
+      border: 1px solid var(--high-border);
+    }
+
+    .alert-success {
+      background: var(--low-bg);
+      color: #166534;
+      border: 1px solid var(--low-border);
+    }
+
+    .alert-close {
+      background: transparent;
+      border: 0;
+      color: inherit;
+      cursor: pointer;
+      font-size: 16px;
+      line-height: 1;
+      padding: 2px 6px;
+      opacity: 0.7;
+    }
+
+    .alert-close:hover {
+      opacity: 1;
+    }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .kpi-label {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .kpi-value {
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+    }
+
+    .kpi-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .kpi-high .kpi-value { color: var(--high); }
+    .kpi-medium .kpi-value { color: var(--medium); }
+    .kpi-low .kpi-value { color: var(--low); }
+
+    /* Cards & Layout */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 18px;
+      margin-bottom: 20px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 18px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -0.01em;
+    }
+
+    .card-subtitle {
+      margin: 3px 0 0;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    /* Risk Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+
+    .badge-High {
+      background: var(--high-bg);
+      color: var(--high);
+      border-color: var(--high-border);
+    }
+
+    .badge-Medium {
+      background: var(--medium-bg);
+      color: #b45309;
+      border-color: var(--medium-border);
+    }
+
+    .badge-Low {
+      background: var(--low-bg);
+      color: #15803d;
+      border-color: var(--low-border);
+    }
+
+    .badge-None {
+      background: var(--surface-muted);
+      color: var(--text-muted);
+      border-color: var(--border);
+    }
+
+    /* Tables */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+    }
+
+    th {
+      text-align: left;
+      padding: 10px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--border);
+      background: #f8fafc;
+    }
+
+    td {
+      padding: 12px;
+      border-bottom: 1px solid var(--border);
+      color: var(--text);
+      vertical-align: middle;
+    }
+
+    tbody tr {
+      transition: background 0.12s ease;
+      cursor: pointer;
+    }
+
+    tbody tr:hover {
+      background: #f8fafc;
+    }
+
+    tbody tr.selected-row {
+      background: var(--primary-soft);
+    }
+
+    .score-cell {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+    }
+
+    .mini-bar {
+      width: 64px;
+      height: 6px;
+      background: var(--surface-muted);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .mini-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+    }
+
+    /* Forms & Inputs */
+    label.field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .field-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .field-range {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    input, select {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 13.5px;
+      color: var(--text);
+      background: #fff;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 9px 16px;
+      border-radius: 9px;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      box-shadow: 0 2px 6px rgba(79, 70, 229, 0.25);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background: #fff;
+      color: var(--text-secondary);
+      border-color: var(--border-strong);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--surface-muted);
+      color: var(--text);
+    }
+
+    .btn-sm {
+      padding: 6px 11px;
+      font-size: 12.5px;
+      border-radius: 7px;
+    }
+
+    /* Feature Groups */
+    .feature-section {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 14px;
+      background: #fcfdff;
+    }
+
+    .feature-section-title {
+      margin: 0 0 12px;
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 12px;
+    }
+
+    .add-student-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 12px;
+      align-items: end;
+    }
+
+    /* Filter Toolbar */
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .search-box {
+      flex: 1;
+      min-width: 220px;
+      max-width: 360px;
+    }
+
+    .filter-pills {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .filter-pill {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text-secondary);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .filter-pill.active {
+      background: var(--text);
+      color: #fff;
+      border-color: var(--text);
+    }
+
+    /* Prediction Output Panel */
+    .predict-layout {
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .result-hero {
+      border-radius: 14px;
+      padding: 20px;
+      border: 1px solid var(--border);
+      background: linear-gradient(135deg, #ffffff, #f8fafc);
+      margin-bottom: 16px;
+    }
+
+    .result-score-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .big-score {
+      font-size: 42px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1;
+    }
+
+    .big-score span {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .score-meter {
+      height: 10px;
+      background: var(--surface-muted);
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 12px 0;
+    }
+
+    .score-meter-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    .factor-item {
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--surface-muted);
+      margin-bottom: 8px;
+    }
+
+    .factor-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .factor-gain {
+      color: var(--low);
+      font-weight: 700;
+    }
+
+    .factor-bar {
+      height: 6px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .factor-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #4f46e5, #16a34a);
+      border-radius: 999px;
+    }
+
+    .student-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 14px 16px;
+      background: var(--primary-soft);
+      border: 1px solid #c7d2fe;
+      border-radius: 12px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 36px 20px;
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+
+    .threshold-legend {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+
+    .loading-screen {
+      min-height: 60vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+
+    .spinner {
+      width: 28px;
+      height: 28px;
+      border: 3px solid var(--border);
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin 0.75s linear infinite;
+      margin: 0 auto 12px;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    @media (max-width: 960px) {
+      .kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .grid-2, .predict-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .kpi-grid {
+        grid-template-columns: 1fr;
+      }
+      .add-student-grid {
+        grid-template-columns: 1fr;
+      }
+      .topbar-inner {
+        padding: 12px 14px;
+      }
+      .container {
+        padding: 14px 14px 36px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef, useMemo } = React;
+
+    const api = async (url, body) => {
+      const res = await fetch(
+        url,
+        body !== undefined
+          ? {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(body),
+            }
+          : undefined
+      );
+      let data = null;
+      try {
+        data = await res.json();
+      } catch {
+        data = null;
+      }
+      if (!res.ok) {
+        throw new Error((data && data.error) || `Request failed (${res.status})`);
+      }
+      return data;
+    };
+
+    const RISK_COLORS = {
+      "High Risk": "#dc2626",
+      "Medium Risk": "#d97706",
+      "Low Risk": "#16a34a",
+      "Not Assessed": "#94a3b8",
+    };
+
+    const FEATURE_GROUPS = [
+      {
+        title: "Academic & Study Habits",
+        keys: ["Hours_Studied", "Attendance", "Previous_Scores", "Tutoring_Sessions"],
+      },
+      {
+        title: "Support & School Resources",
+        keys: ["Access_to_Resources", "Parental_Involvement", "Teacher_Quality", "Internet_Access", "School_Type"],
+      },
+      {
+        title: "Wellbeing & Engagement",
+        keys: ["Sleep_Hours", "Physical_Activity", "Extracurricular_Activities", "Motivation_Level", "Learning_Disabilities"],
+      },
+      {
+        title: "Background & Environment",
+        keys: ["Parental_Education_Level", "Family_Income", "Peer_Influence", "Distance_from_Home", "Gender"],
+      },
+    ];
+
+    const formatLabel = (key) => key.replaceAll("_", " ");
+
+    const riskKey = (risk) => (risk ? risk.split(" ")[0] : "None");
+
+    const RiskBadge = ({ risk }) => (
+      <span className={`badge badge-${riskKey(risk)}`}>
+        <span className="dot" />
+        {risk || "Not Assessed"}
+      </span>
+    );
+
+    function ChartCanvas({ config, depsKey, height = 260 }) {
+      const canvasRef = useRef(null);
+
+      useEffect(() => {
+        if (!canvasRef.current) return;
+        const chart = new Chart(canvasRef.current, config);
+        return () => chart.destroy();
+      }, [depsKey]);
+
+      return (
+        <div style={{ height, position: "relative" }}>
+          <canvas ref={canvasRef} />
+        </div>
+      );
+    }
+
+    function RiskBarChart({ counts }) {
+      const labels = ["High Risk", "Medium Risk", "Low Risk"];
+      const data = labels.map((l) => counts[l] || 0);
+
+      return (
+        <ChartCanvas
+          height={250}
+          depsKey={JSON.stringify(data)}
+          config={{
+            type: "bar",
+            data: {
+              labels,
+              datasets: [
+                {
+                  label: "Students",
+                  data,
+                  backgroundColor: ["#ef4444", "#f59e0b", "#22c55e"],
+                  borderRadius: 8,
+                  maxBarThickness: 56,
+                },
+              ],
+            },
+            options: {
+              maintainAspectRatio: false,
+              plugins: {
+                legend: { display: false },
+                tooltip: {
+                  callbacks: {
+                    label: (ctx) => `${ctx.parsed.y} student${ctx.parsed.y === 1 ? "" : "s"}`,
+                  },
+                },
+              },
+              scales: {
+                y: {
+                  beginAtZero: true,
+                  ticks: { stepSize: 1, precision: 0 },
+                  grid: { color: "#f1f5f9" },
+                },
+                x: {
+                  grid: { display: false },
+                },
+              },
+            },
+          }}
+        />
+      );
+    }
+
+    function RiskDoughnutChart({ counts }) {
+      const labels = ["High Risk", "Medium Risk", "Low Risk", "Not Assessed"];
+      const data = labels.map((l) => counts[l] || 0);
+      const total = data.reduce((a, b) => a + b, 0);
+
+      if (total === 0) {
+        return <div className="empty-state">Register students to view risk composition.</div>;
+      }
+
+      return (
+        <ChartCanvas
+          height={250}
+          depsKey={JSON.stringify(data)}
+          config={{
+            type: "doughnut",
+            data: {
+              labels,
+              datasets: [
+                {
+                  data,
+                  backgroundColor: ["#ef4444", "#f59e0b", "#22c55e", "#cbd5e1"],
+                  borderWidth: 2,
+                  borderColor: "#ffffff",
+                },
+              ],
+            },
+            options: {
+              maintainAspectRatio: false,
+              cutout: "66%",
+              plugins: {
+                legend: {
+                  position: "bottom",
+                  labels: { boxWidth: 12, padding: 14, font: { size: 12 } },
+                },
+              },
+            },
+          }}
+        />
+      );
+    }
+
+    function HistoryLineChart({ history }) {
+      const labels = history.map((h) => h.date);
+      const scores = history.map((h) => Number(Number(h.score ?? 0).toFixed(1)));
+      const pointColors = history.map((h) => RISK_COLORS[h.risk] || "#4f46e5");
+
+      return (
+        <ChartCanvas
+          height={240}
+          depsKey={JSON.stringify(history)}
+          config={{
+            type: "line",
+            data: {
+              labels,
+              datasets: [
+                {
+                  label: "Predicted Score",
+                  data: scores,
+                  borderColor: "#4f46e5",
+                  backgroundColor: "rgba(79, 70, 229, 0.10)",
+                  fill: true,
+                  tension: 0.3,
+                  borderWidth: 2.5,
+                  pointRadius: 5,
+                  pointHoverRadius: 7,
+                  pointBackgroundColor: pointColors,
+                  pointBorderColor: "#ffffff",
+                  pointBorderWidth: 2,
+                },
+              ],
+            },
+            options: {
+              maintainAspectRatio: false,
+              plugins: {
+                legend: { display: false },
+                tooltip: {
+                  callbacks: {
+                    label: (ctx) => {
+                      const item = history[ctx.dataIndex];
+                      return `Score: ${ctx.parsed.y} (${item?.risk || ""})`;
+                    },
+                  },
+                },
+              },
+              scales: {
+                y: {
+                  suggestedMin: 45,
+                  suggestedMax: 100,
+                  grid: { color: "#f1f5f9" },
+                },
+                x: {
+                  grid: { display: false },
+                },
+              },
+            },
+          }}
+        />
+      );
+    }
+
+    function App() {
+      const [meta, setMeta] = useState(null);
+      const [students, setStudents] = useState([]);
+      const [tab, setTab] = useState("overview");
+      const [sid, setSid] = useState("");
+      const [inputs, setInputs] = useState({});
+      const [prediction, setPrediction] = useState(null);
+      const [history, setHistory] = useState([]);
+      const [newStudent, setNewStudent] = useState({ name: "", email: "" });
+      const [search, setSearch] = useState("");
+      const [riskFilter, setRiskFilter] = useState("All");
+      const [err, setErr] = useState("");
+      const [notice, setNotice] = useState("");
+      const [loadingInit, setLoadingInit] = useState(true);
+      const [savingStudent, setSavingStudent] = useState(false);
+      const [predicting, setPredicting] = useState(false);
+
+      const loadStudents = async () => {
+        const list = await api("/api/students");
+        setStudents(list);
+        return list;
+      };
+
+      const resetToTypical = (featuresObj = meta?.features) => {
+        if (!featuresObj) return;
+        setInputs(
+          Object.fromEntries(Object.entries(featuresObj).map(([k, v]) => [k, v.typical]))
+        );
+      };
+
+      const initLoad = async () => {
+        setErr("");
+        setLoadingInit(true);
+        try {
+          const m = await api("/api/meta");
+          setMeta(m);
+          resetToTypical(m.features);
+          await loadStudents();
+        } catch (e) {
+          setErr(e.message);
+        } finally {
+          setLoadingInit(false);
+        }
+      };
+
+      useEffect(() => {
+        initLoad();
+      }, []);
+
+      useEffect(() => {
+        let active = true;
+        setPrediction(null);
+        setHistory([]);
+        if (!sid) return;
+        api(`/api/history/${sid}`)
+          .then((rows) => {
+            if (active) setHistory(rows);
+          })
+          .catch((e) => {
+            if (active) setErr(e.message);
+          });
+        return () => {
+          active = false;
+        };
+      }, [sid]);
+
+      const stats = useMemo(() => {
+        const counts = { "High Risk": 0, "Medium Risk": 0, "Low Risk": 0, "Not Assessed": 0 };
+        let sum = 0;
+        let assessed = 0;
+        for (const s of students) {
+          if (s.risk && counts[s.risk] !== undefined) {
+            counts[s.risk] += 1;
+          } else {
+            counts["Not Assessed"] += 1;
+          }
+          if (typeof s.score === "number") {
+            sum += s.score;
+            assessed += 1;
+          }
+        }
+        return {
+          total: students.length,
+          assessed,
+          avgScore: assessed ? (sum / assessed).toFixed(1) : "—",
+          counts,
+        };
+      }, [students]);
+
+      const attentionList = useMemo(
+        () =>
+          students
+            .filter((x) => x.risk && x.risk !== "Low Risk")
+            .sort((a, b) => (a.score ?? 999) - (b.score ?? 999)),
+        [students]
+      );
+
+      const filteredStudents = useMemo(() => {
+        const q = search.trim().toLowerCase();
+        return students.filter((x) => {
+          const matchesQuery =
+            !q || `${x.id} ${x.name} ${x.email || ""}`.toLowerCase().includes(q);
+          const studentRisk = x.risk || "Not Assessed";
+          const matchesRisk = riskFilter === "All" || studentRisk === riskFilter;
+          return matchesQuery && matchesRisk;
+        });
+      }, [students, search, riskFilter]);
+
+      const selectedStudent = useMemo(
+        () => students.find((x) => String(x.id) === String(sid)) || null,
+        [students, sid]
+      );
+
+      const featureSections = useMemo(() => {
+        if (!meta?.features) return [];
+        const used = new Set();
+        const sections = FEATURE_GROUPS.map((grp) => {
+          const keys = grp.keys.filter((k) => {
+            if (meta.features[k]) {
+              used.add(k);
+              return true;
+            }
+            return false;
+          });
+          return { title: grp.title, keys };
+        }).filter((g) => g.keys.length > 0);
+
+        const remaining = Object.keys(meta.features).filter((k) => !used.has(k));
+        if (remaining.length > 0) {
+          sections.push({ title: "Additional Factors", keys: remaining });
+        }
+        return sections;
+      }, [meta]);
+
+      const openStudentPrediction = (id) => {
+        setSid(String(id));
+        setErr("");
+        setTab("predict");
+      };
+
+      const handleAddStudent = async (e) => {
+        e.preventDefault();
+        setErr("");
+        setNotice("");
+        setSavingStudent(true);
+        try {
+          const created = await api("/api/students", newStudent);
+          const addedName = newStudent.name.trim();
+          setNewStudent({ name: "", email: "" });
+          await loadStudents();
+          setSid(String(created.id));
+          setNotice(`Registered "${addedName}" (ID #${created.id}). Ready for prediction.`);
+        } catch (ex) {
+          setErr(ex.message);
+        } finally {
+          setSavingStudent(false);
+        }
+      };
+
+      const handlePredict = async (e) => {
+        e.preventDefault();
+        setErr("");
+        setNotice("");
+        if (!sid) {
+          setErr("Please select a registered student before running a prediction.");
+          return;
+        }
+        setPredicting(true);
+        try {
+          const res = await api("/api/predict", {
+            student_id: Number(sid),
+            inputs,
+          });
+          setPrediction(res);
+          const [updatedHistory] = await Promise.all([
+            api(`/api/history/${sid}`),
+            loadStudents(),
+          ]);
+          setHistory(updatedHistory);
+          setNotice(
+            `Saved prediction for ${selectedStudent?.name || "student"}: ${res.score} (${res.risk}).`
+          );
+        } catch (ex) {
+          setErr(ex.message);
+        } finally {
+          setPredicting(false);
+        }
+      };
+
+      const studyAttendanceIndex = useMemo(() => {
+        const hrs = parseFloat(inputs.Hours_Studied);
+        const att = parseFloat(inputs.Attendance);
+        if (Number.isFinite(hrs) && Number.isFinite(att)) {
+          return ((hrs * att) / 100).toFixed(1);
+        }
+        return null;
+      }, [inputs.Hours_Studied, inputs.Attendance]);
+
+      if (loadingInit) {
+        return (
+          <div className="loading-screen">
+            <div style={{ textAlign: "center" }}>
+              <div className="spinner" />
+              <div style={{ fontWeight: 600, color: "var(--text-secondary)" }}>
+                Loading Early Warning System…
+              </div>
+            </div>
+          </div>
+        );
+      }
+
+      if (!meta) {
+        return (
+          <div className="loading-screen">
+            <div className="card" style={{ maxWidth: 460, textAlign: "center" }}>
+              <h2 className="card-title" style={{ marginBottom: 8 }}>Unable to load application</h2>
+              <p className="card-subtitle" style={{ marginBottom: 16 }}>
+                {err || "Could not reach /api/meta."}
+              </p>
+              <button className="btn btn-primary" onClick={initLoad}>Retry Connection</button>
+            </div>
+          </div>
+        );
+      }
+
+      const maxFactorGain = prediction?.factors?.length
+        ? Math.max(...prediction.factors.map((f) => f.gain), 1)
+        : 1;
+
+      const guidanceText = (risk) => {
+        if (risk === "High Risk") {
+          return "Score is below 60. Immediate academic advising and targeted intervention recommended.";
+        }
+        if (risk === "Medium Risk") {
+          return "Score is between 60 and 69.9. Monitor closely and address top improvement factors.";
+        }
+        return "Score is 70 or above. Student is currently on track; maintain supportive study habits.";
+      };
+
+      return (
+        <div>
+          <header className="topbar">
+            <div className="topbar-inner">
+              <div className="brand">
+                <div className="brand-icon">EW</div>
+                <div>
+                  <h1>Student Performance Early Warning System</h1>
+                  <p>AI-powered academic risk screening, factor diagnostics &amp; progress tracking</p>
+                </div>
+              </div>
+              <div className="header-meta">
+                <span className="pill model">
+                  <span className="dot" />
+                  Model: {meta.model}
+                </span>
+                <span className="pill">19 Input Features</span>
+              </div>
+            </div>
+          </header>
+
+          <main className="container">
+            <div className="disclaimer">
+              <span>
+                <strong>Screening Notice:</strong> Predictions act as an early-warning aid for educators and do not replace teacher judgment or official grading.
+              </span>
+              <span>
+                Thresholds: <strong>High</strong> &lt; 60 · <strong>Medium</strong> 60–69.9 · <strong>Low</strong> ≥ 70
+              </span>
+            </div>
+
+            {err && (
+              <div className="alert alert-error" role="alert">
+                <span>{err}</span>
+                <button className="alert-close" onClick={() => setErr("")} aria-label="Dismiss error">×</button>
+              </div>
+            )}
+
+            {notice && (
+              <div className="alert alert-success" role="status">
+                <span>{notice}</span>
+                <button className="alert-close" onClick={() => setNotice("")} aria-label="Dismiss notice">×</button>
+              </div>
+            )}
+
+            {/* KPI Summary */}
+            <section className="kpi-grid">
+              <div className="kpi-card">
+                <div className="kpi-label">Registered Students</div>
+                <div className="kpi-value">{stats.total}</div>
+                <div className="kpi-sub">{stats.assessed} assessed · Avg score: {stats.avgScore}</div>
+              </div>
+              <div className="kpi-card kpi-high">
+                <div className="kpi-label">High Risk (&lt; 60)</div>
+                <div className="kpi-value">{stats.counts["High Risk"]}</div>
+                <div className="kpi-sub">Immediate attention needed</div>
+              </div>
+              <div className="kpi-card kpi-medium">
+                <div className="kpi-label">Medium Risk (60–69.9)</div>
+                <div className="kpi-value">{stats.counts["Medium Risk"]}</div>
+                <div className="kpi-sub">Monitor and support</div>
+              </div>
+              <div className="kpi-card kpi-low">
+                <div className="kpi-label">Low Risk (≥ 70)</div>
+                <div className="kpi-value">{stats.counts["Low Risk"]}</div>
+                <div className="kpi-sub">On track academically</div>
+              </div>
+            </section>
+
+            {/* Navigation Tabs */}
+            <nav className="tabs" aria-label="Workspace Views">
+              <button
+                className={`tab-btn ${tab === "overview" ? "active" : ""}`}
+                onClick={() => setTab("overview")}
+              >
+                Overview &amp; Alerts
+                {attentionList.length > 0 && <span className="tab-count">{attentionList.length}</span>}
+              </button>
+              <button
+                className={`tab-btn ${tab === "students" ? "active" : ""}`}
+                onClick={() => setTab("students")}
+              >
+                Students &amp; Registration
+                <span className="tab-count">{students.length}</span>
+              </button>
+              <button
+                className={`tab-btn ${tab === "predict" ? "active" : ""}`}
+                onClick={() => setTab("predict")}
+              >
+                Predict &amp; History
+                {selectedStudent && <span className="tab-count">#{selectedStudent.id}</span>}
+              </button>
+            </nav>
+
+            {/* TAB 1: OVERVIEW */}
+            {tab === "overview" && (
+              <div>
+                <div className="grid-2">
+                  <div className="card" style={{ marginBottom: 0 }}>
+                    <div className="card-header">
+                      <div>
+                        <h2 className="card-title">Risk Distribution</h2>
+                        <p className="card-subtitle">Assessed students grouped by screening risk tier</p>
+                      </div>
+                    </div>
+                    <RiskBarChart counts={stats.counts} />
+                    <div className="threshold-legend">
+                      <span><strong style={{ color: "var(--high)" }}>High Risk:</strong> Predicted &lt; 60</span>
+                      <span><strong style={{ color: "var(--medium)" }}>Medium Risk:</strong> 60 to &lt; 70</span>
+                      <span><strong style={{ color: "var(--low)" }}>Low Risk:</strong> ≥ 70</span>
+                    </div>
+                  </div>
+
+                  <div className="card" style={{ marginBottom: 0 }}>
+                    <div className="card-header">
+                      <div>
+                        <h2 className="card-title">Cohort Breakdown</h2>
+                        <p className="card-subtitle">Share across all {stats.total} registered students</p>
+                      </div>
+                    </div>
+                    <RiskDoughnutChart counts={stats.counts} />
+                  </div>
+                </div>
+
+                <div className="card">
+                  <div className="card-header">
+                    <div>
+                      <h2 className="card-title">Students Requiring Attention</h2>
+                      <p className="card-subtitle">
+                        High and Medium risk students ordered by lowest latest predicted score. Click any row to assess or view history.
+                      </p>
+                    </div>
+                    <button className="btn btn-secondary btn-sm" onClick={() => setTab("students")}>
+                      Manage All Students
+                    </button>
+                  </div>
+
+                  {attentionList.length === 0 ? (
+                    <div className="empty-state">
+                      No students are currently flagged as High or Medium Risk.
+                    </div>
+                  ) : (
+                    <div className="table-wrap">
+                      <table>
+                        <thead>
+                          <tr>
+                            <th>ID</th>
+                            <th>Student Name</th>
+                            <th>Email</th>
+                            <th>Latest Score</th>
+                            <th>Risk Status</th>
+                            <th style={{ textAlign: "right" }}>Action</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {attentionList.map((x) => {
+                            const pct = Math.min(100, Math.max(0, x.score || 0));
+                            const fill = RISK_COLORS[x.risk] || "#64748b";
+                            return (
+                              <tr
+                                key={x.id}
+                                className={String(x.id) === String(sid) ? "selected-row" : ""}
+                                onClick={() => openStudentPrediction(x.id)}
+                              >
+                                <td><strong>#{x.id}</strong></td>
+                                <td><strong>{x.name}</strong></td>
+                                <td style={{ color: "var(--text-muted)" }}>{x.email || "—"}</td>
+                                <td>
+                                  <div className="score-cell">
+                                    <span>{x.score?.toFixed(1)}</span>
+                                    <div className="mini-bar">
+                                      <div className="mini-bar-fill" style={{ width: `${pct}%`, background: fill }} />
+                                    </div>
+                                  </div>
+                                </td>
+                                <td><RiskBadge risk={x.risk} /></td>
+                                <td style={{ textAlign: "right" }}>
+                                  <button
+                                    className="btn btn-secondary btn-sm"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      openStudentPrediction(x.id);
+                                    }}
+                                  >
+                                    Assess / History →
+                                  </button>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* TAB 2: STUDENTS & REGISTRATION */}
+            {tab === "students" && (
+              <div>
+                <div className="card">
+                  <div className="card-header">
+                    <div>
+                      <h2 className="card-title">Register New Student</h2>
+                      <p className="card-subtitle">Add a student to PostgreSQL so predictions and history can be tracked over time</p>
+                    </div>
+                  </div>
+                  <form className="add-student-grid" onSubmit={handleAddStudent}>
+                    <label className="field">
+                      <span>Full Name *</span>
+                      <input
+                        placeholder="e.g., Ayesha Khan"
+                        value={newStudent.name}
+                        onChange={(e) => setNewStudent({ ...newStudent, name: e.target.value })}
+                        required
+                      />
+                    </label>
+                    <label className="field">
+                      <span>Email Address (optional)</span>
+                      <input
+                        type="email"
+                        placeholder="e.g., ayesha@university.edu"
+                        value={newStudent.email}
+                        onChange={(e) => setNewStudent({ ...newStudent, email: e.target.value })}
+                      />
+                    </label>
+                    <button className="btn btn-primary" type="submit" disabled={savingStudent}>
+                      {savingStudent ? "Saving…" : "+ Register Student"}
+                    </button>
+                  </form>
+                </div>
+
+                <div className="card">
+                  <div className="card-header">
+                    <div>
+                      <h2 className="card-title">Student Directory</h2>
+                      <p className="card-subtitle">
+                        Showing {filteredStudents.length} of {students.length} registered students
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="toolbar">
+                    <div className="search-box">
+                      <input
+                        placeholder="Search by ID, name, or email…"
+                        value={search}
+                        onChange={(e) => setSearch(e.target.value)}
+                      />
+                    </div>
+                    <div className="filter-pills">
+                      {["All", "High Risk", "Medium Risk", "Low Risk", "Not Assessed"].map((f) => (
+                        <button
+                          key={f}
+                          type="button"
+                          className={`filter-pill ${riskFilter === f ? "active" : ""}`}
+                          onClick={() => setRiskFilter(f)}
+                        >
+                          {f}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {filteredStudents.length === 0 ? (
+                    <div className="empty-state">No students match the current search or filter.</div>
+                  ) : (
+                    <div className="table-wrap">
+                      <table>
+                        <thead>
+                          <tr>
+                            <th>ID</th>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Latest Score</th>
+                            <th>Risk Status</th>
+                            <th style={{ textAlign: "right" }}>Action</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {filteredStudents.map((x) => (
+                            <tr
+                              key={x.id}
+                              className={String(x.id) === String(sid) ? "selected-row" : ""}
+                              onClick={() => openStudentPrediction(x.id)}
+                            >
+                              <td><strong>#{x.id}</strong></td>
+                              <td><strong>{x.name}</strong></td>
+                              <td style={{ color: "var(--text-muted)" }}>{x.email || "—"}</td>
+                              <td>{typeof x.score === "number" ? <strong>{x.score.toFixed(1)}</strong> : "—"}</td>
+                              <td><RiskBadge risk={x.risk} /></td>
+                              <td style={{ textAlign: "right" }}>
+                                <button
+                                  type="button"
+                                  className="btn btn-primary btn-sm"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    openStudentPrediction(x.id);
+                                  }}
+                                >
+                                  Predict →
+                                </button>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* TAB 3: PREDICT & HISTORY */}
+            {tab === "predict" && (
+              <div>
+                <div className="student-banner">
+                  <div style={{ flex: 1, minWidth: 240 }}>
+                    <label className="field">
+                      <span style={{ color: "var(--primary)" }}>Selected Student</span>
+                      <select value={sid} onChange={(e) => setSid(e.target.value)}>
+                        <option value="">-- Choose a registered student --</option>
+                        {students.map((x) => (
+                          <option key={x.id} value={x.id}>
+                            #{x.id} — {x.name} {x.email ? `(${x.email})` : ""}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  </div>
+
+                  {selectedStudent ? (
+                    <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+                      <div>
+                        <div style={{ fontSize: 12, color: "var(--text-muted)", fontWeight: 600 }}>Latest Assessment</div>
+                        <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 2 }}>
+                          <strong>
+                            {typeof selectedStudent.score === "number"
+                              ? `${selectedStudent.score.toFixed(1)} / 100`
+                              : "No predictions yet"}
+                          </strong>
+                          <RiskBadge risk={selectedStudent.risk} />
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <button type="button" className="btn btn-secondary btn-sm" onClick={() => setTab("students")}>
+                      + Register New Student
+                    </button>
+                  )}
+                </div>
+
+                <div className="predict-layout">
+                  {/* Left: Feature Form */}
+                  <form className="card" style={{ marginBottom: 0 }} onSubmit={handlePredict}>
+                    <div className="card-header">
+                      <div>
+                        <h2 className="card-title">Student Factors (19 Features)</h2>
+                        <p className="card-subtitle">
+                          Adjust academic, support, and lifestyle attributes to predict exam score
+                        </p>
+                      </div>
+                      <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+                        {studyAttendanceIndex !== null && (
+                          <span className="pill" title="Engineered feature: Hours_Studied × Attendance / 100">
+                            Study×Att Index: <strong>{studyAttendanceIndex}</strong>
+                          </span>
+                        )}
+                        <button
+                          type="button"
+                          className="btn btn-secondary btn-sm"
+                          onClick={() => resetToTypical()}
+                        >
+                          Reset to Typical
+                        </button>
+                      </div>
+                    </div>
+
+                    {featureSections.map((section) => (
+                      <div className="feature-section" key={section.title}>
+                        <h3 className="feature-section-title">{section.title}</h3>
+                        <div className="form-grid">
+                          {section.keys.map((key) => {
+                            const f = meta.features[key];
+                            return (
+                              <label className="field" key={key}>
+                                <span className="field-head">
+                                  <span>{formatLabel(key)}</span>
+                                  {f.type === "num" && (
+                                    <span className="field-range">
+                                      {f.min}–{f.max}
+                                    </span>
+                                  )}
+                                </span>
+                                {f.type === "num" ? (
+                                  <input
+                                    type="number"
+                                    step="any"
+                                    min={f.min}
+                                    max={f.max}
+                                    value={inputs[key] ?? ""}
+                                    onChange={(e) => setInputs((prev) => ({ ...prev, [key]: e.target.value }))}
+                                    required
+                                  />
+                                ) : (
+                                  <select
+                                    value={inputs[key] ?? ""}
+                                    onChange={(e) => setInputs((prev) => ({ ...prev, [key]: e.target.value }))}
+                                  >
+                                    {f.options.map((opt) => (
+                                      <option key={opt} value={opt}>
+                                        {opt}
+                                      </option>
+                                    ))}
+                                  </select>
+                                )}
+                              </label>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    ))}
+
+                    <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 8 }}>
+                      <button className="btn btn-primary" type="submit" disabled={predicting} style={{ width: "100%", padding: "12px 18px" }}>
+                        {predicting ? "Running ML Prediction…" : "Run Score Prediction & Save"}
+                      </button>
+                    </div>
+                  </form>
+
+                  {/* Right: Result + History */}
+                  <div>
+                    <div className="card">
+                      <div className="card-header">
+                        <div>
+                          <h2 className="card-title">Prediction Result</h2>
+                          <p className="card-subtitle">Score estimate and what-if improvement factors</p>
+                        </div>
+                      </div>
+
+                      {!prediction ? (
+                        <div className="empty-state" style={{ padding: "24px 12px" }}>
+                          Select a student and click <strong>Run Score Prediction &amp; Save</strong> to see the predicted score, risk classification, and key improvement levers.
+                        </div>
+                      ) : (
+                        <div>
+                          <div className="result-hero">
+                            <div className="result-score-row">
+                              <div className="big-score" style={{ color: RISK_COLORS[prediction.risk] }}>
+                                {prediction.score} <span>/ 100</span>
+                              </div>
+                              <RiskBadge risk={prediction.risk} />
+                            </div>
+                            <div className="score-meter">
+                              <div
+                                className="score-meter-fill"
+                                style={{
+                                  width: `${Math.min(100, Math.max(0, prediction.score))}%`,
+                                  background: RISK_COLORS[prediction.risk],
+                                }}
+                              />
+                            </div>
+                            <p style={{ margin: 0, fontSize: 13, color: "var(--text-secondary)" }}>
+                              {guidanceText(prediction.risk)}
+                            </p>
+                          </div>
+
+                          <h3 style={{ fontSize: 13.5, margin: "0 0 10px", fontWeight: 700 }}>
+                            Top Improvement Factors (What-If Typical)
+                          </h3>
+                          {prediction.factors.length === 0 ? (
+                            <p style={{ fontSize: 13, color: "var(--text-muted)", margin: 0 }}>
+                              No major factors below typical baseline (+0.2 pts threshold).
+                            </p>
+                          ) : (
+                            prediction.factors.map((f) => (
+                              <div className="factor-item" key={f.factor}>
+                                <div className="factor-top">
+                                  <span>{formatLabel(f.factor)}</span>
+                                  <span className="factor-gain">+{f.gain} pts if typical</span>
+                                </div>
+                                <div className="factor-bar">
+                                  <div
+                                    className="factor-bar-fill"
+                                    style={{ width: `${Math.min(100, (f.gain / maxFactorGain) * 100)}%` }}
+                                  />
+                                </div>
+                              </div>
+                            ))
+                          )}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="card">
+                      <div className="card-header">
+                        <div>
+                          <h2 className="card-title">Prediction History &amp; Trend</h2>
+                          <p className="card-subtitle">
+                            {selectedStudent
+                              ? `${history.length} recorded prediction${history.length === 1 ? "" : "s"} for ${selectedStudent.name}`
+                              : "Select a student to view history"}
+                          </p>
+                        </div>
+                      </div>
+
+                      {history.length === 0 ? (
+                        <div className="empty-state" style={{ padding: "24px 12px" }}>
+                          {selectedStudent
+                            ? "No predictions recorded yet for this student."
+                            : "Choose a student above to inspect historical predictions."}
+                        </div>
+                      ) : (
+                        <div>
+                          <HistoryLineChart history={history} />
+                          <div className="table-wrap" style={{ marginTop: 14, maxHeight: 220, overflowY: "auto" }}>
+                            <table>
+                              <thead>
+                                <tr>
+                                  <th>Date</th>
+                                  <th>Score</th>
+                                  <th>Risk</th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {[...history].reverse().map((h, i) => (
+                                  <tr key={`${h.date}-${i}`} style={{ cursor: "default" }}>
+                                    <td style={{ color: "var(--text-secondary)" }}>{h.date}</td>
+                                    <td><strong>{Number(h.score ?? 0).toFixed(1)}</strong></td>
+                                    <td><RiskBadge risk={h.risk} /></td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+          </main>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+  </script>
+</body>
+</html>

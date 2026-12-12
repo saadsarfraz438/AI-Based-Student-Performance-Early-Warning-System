@@ -1,7 +1,13 @@
 import os, joblib, pandas as pd, psycopg2
+from pathlib import Path
+from dotenv import load_dotenv
 from psycopg2.extras import RealDictCursor
 from flask import Flask, request, jsonify
 from features import risk
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+load_dotenv(PROJECT_ROOT / ".env.local")
+load_dotenv(PROJECT_ROOT / ".env")
 
 app = Flask(__name__)
 B = joblib.load(os.path.join(os.path.dirname(__file__), "model.joblib"))
