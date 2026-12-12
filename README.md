@@ -230,7 +230,7 @@ This project is licensed under the ![MIT License](https://img.shields.io/badge/M
 - For academic and educational use.
 
 
-### support
+## support
 - GitHub Issues - Bug reports and feature requests
 - GitHub Discussions - Questions and community chat
 - Reach out via:
