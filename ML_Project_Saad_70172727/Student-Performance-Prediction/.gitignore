@@ -1,5 +1,22 @@
+# Python
 __pycache__/
 *.py[cod]
-.env
 venv/
 .venv/
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Editor and operating-system files
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Databases and local output
+*.sqlite3
+*.db
+*.log
